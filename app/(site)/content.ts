@@ -192,6 +192,25 @@ export const ownChangelog = {
   widgetKey: "vfUfQVy7shwe5NvqS9JYfg",
 };
 
+// Pages a search can land on. The footer of our own pages links them. A customer's
+// changelog does not: that footer is theirs.
+export const discover = {
+  links: [
+    { href: "/use-cases", label: "Use cases" },
+    { href: "/guides", label: "Guides" },
+  ],
+};
+
+// Real public changelogs, linked from the home so a crawler finds them there and not
+// only in the sitemap. /usechangelog is ours (#67). /conexory publishes with UseChangelog.
+export const liveChangelogs = {
+  text: "Two changelogs already published with UseChangelog:",
+  links: [
+    { href: "/conexory", label: "Conexory" },
+    { href: "/usechangelog", label: "UseChangelog" },
+  ],
+};
+
 // Who runs UseChangelog, and the legal pages (#18). Each page keeps its own "Last updated" date.
 export const legal = {
   operator: "LEsteban (Luis Esteban Ramírez)",

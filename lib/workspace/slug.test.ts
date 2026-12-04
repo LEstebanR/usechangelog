@@ -9,7 +9,7 @@ describe("validateSlug", () => {
   });
 
   // Each one is a route or file of ours: /{slug} would shadow it.
-  test.each(["app", "API", "sign-in", "privacy", "terms", "sitemap.xml", "widget.js", "robots.txt"])(
+  test.each(["app", "API", "sign-in", "privacy", "terms", "guides", "use-cases", "sitemap.xml", "widget.js", "robots.txt"])(
     "rejects the reserved %s",
     (slug) => {
       expect(validateSlug(slug)).toEqual({ ok: false, error: "That URL is reserved. Try another one." });

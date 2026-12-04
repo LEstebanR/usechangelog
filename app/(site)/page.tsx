@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { PLANS } from "@/lib/billing/plans";
 import { readPlan } from "@/lib/billing/polar";
-import { audience, brand, closing, example, footer, github, hero, how, ownChangelog, posts, problem, publicPath, shippedPosts, signIn, widget } from "./content";
+import { audience, brand, closing, example, footer, github, hero, how, liveChangelogs, ownChangelog, posts, problem, publicPath, shippedPosts, signIn, widget } from "./content";
 import { Latest } from "./latest";
 import { pageMetadata, siteDescription, siteTitle } from "./metadata";
 import { Reveal } from "./reveal";
@@ -334,6 +334,18 @@ export default async function Home() {
               ))}
             </div>
           </div>
+          <p className="mt-8 max-w-xl text-lg leading-relaxed text-graphite">
+            {liveChangelogs.text}{" "}
+            {liveChangelogs.links.map((link, i) => (
+              <span key={link.href}>
+                {i > 0 && " and "}
+                <a href={link.href} className="text-blue underline underline-offset-4 hover:text-ink">
+                  {link.label}
+                </a>
+              </span>
+            ))}
+            .
+          </p>
         </Section>
 
         <Section

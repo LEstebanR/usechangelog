@@ -13,7 +13,7 @@ describe("robots", () => {
   });
 
   // Public changelogs whose slug starts like one of our routes stay crawlable.
-  test.each(["/", "/apple", "/app-tracker", "/sign-in-kit", "/signupflow", "/privacy"])("allows %s", (path) => {
+  test.each(["/", "/apple", "/app-tracker", "/sign-in-kit", "/signupflow", "/privacy", "/guides", "/use-cases"])("allows %s", (path) => {
     expect(blocked(path)).toBe(false);
   });
 });

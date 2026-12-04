@@ -1,5 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import { changelogJsonLd, jsonLdScript, marketingJsonLd } from "./json-ld";
+import {
+  articleJsonLd,
+  breadcrumbJsonLd,
+  changelogJsonLd,
+  collectionJsonLd,
+  jsonLdScript,
+  marketingJsonLd,
+  organizationJsonLd,
+  softwareId,
+  webPageJsonLd,
+} from "./json-ld";
 
 const marketing = marketingJsonLd({
   name: "UseChangelog",
@@ -10,8 +20,86 @@ const marketing = marketingJsonLd({
 describe("marketingJsonLd", () => {
   test("describes the product, without a price", () => {
     expect(marketing["@type"]).toBe("SoftwareApplication");
+    expect(marketing["@id"]).toBe("https://www.usechangelog.com/#software");
     expect(marketing.url).toBe("https://www.usechangelog.com/");
+    expect(marketing.publisher).toEqual({ "@id": "https://www.usechangelog.com/#organization" });
     expect(JSON.stringify(marketing)).not.toMatch(/price|offers/i);
+  });
+});
+
+describe("organizationJsonLd", () => {
+  test("names the publisher, without a price or a social profile", () => {
+    const data = organizationJsonLd({
+      name: "UseChangelog",
+      url: "https://www.usechangelog.com/",
+      email: "support@usechangelog.com",
+    });
+    expect(data["@type"]).toBe("Organization");
+    expect(data["@id"]).toBe("https://www.usechangelog.com/#organization");
+    expect(data.email).toBe("support@usechangelog.com");
+    expect(JSON.stringify(data)).not.toMatch(/price|offers|sameAs/i);
+  });
+});
+
+describe("webPageJsonLd", () => {
+  test("points at the product and does not invent a price", () => {
+    const about = softwareId("https://www.usechangelog.com/");
+    const data = webPageJsonLd({
+      name: "Public changelog",
+      description: "A public page.",
+      url: "https://www.usechangelog.com/use-cases/public-changelog",
+      about,
+    });
+    expect(data["@type"]).toBe("WebPage");
+    expect(data.about).toEqual({ "@id": "https://www.usechangelog.com/#software" });
+    expect(JSON.stringify(data)).not.toMatch(/price|offers/i);
+  });
+});
+
+describe("collectionJsonLd", () => {
+  test("lists the pages in order", () => {
+    const data = collectionJsonLd({
+      name: "Guides",
+      description: "Two guides.",
+      url: "https://www.usechangelog.com/guides",
+      items: [
+        { name: "How to write a changelog", url: "https://www.usechangelog.com/guides/how-to-write-a-changelog" },
+        { name: "Changelog or release notes", url: "https://www.usechangelog.com/guides/changelog-vs-release-notes" },
+      ],
+    });
+    expect(data["@type"]).toBe("CollectionPage");
+    expect(data.mainEntity.itemListElement.map((item) => item.position)).toEqual([1, 2]);
+    expect(data.mainEntity.itemListElement[0]?.url).toBe("https://www.usechangelog.com/guides/how-to-write-a-changelog");
+  });
+});
+
+describe("articleJsonLd", () => {
+  test("is an article by the organization, without a price", () => {
+    const data = articleJsonLd({
+      headline: "How to write a changelog",
+      description: "A guide.",
+      url: "https://www.usechangelog.com/guides/how-to-write-a-changelog",
+      datePublished: "2026-12-04",
+      dateModified: "2026-12-04",
+      publisherId: "https://www.usechangelog.com/#organization",
+    });
+    expect(data["@type"]).toBe("Article");
+    expect(data.author).toEqual({ "@id": "https://www.usechangelog.com/#organization" });
+    expect(data.dateModified).toBe("2026-12-04");
+    expect(JSON.stringify(data)).not.toMatch(/price|offers/i);
+  });
+});
+
+describe("breadcrumbJsonLd", () => {
+  test("numbers the crumbs from the home page", () => {
+    const data = breadcrumbJsonLd([
+      { name: "Home", url: "https://www.usechangelog.com/" },
+      { name: "Guides", url: "https://www.usechangelog.com/guides" },
+    ]);
+    expect(data.itemListElement).toEqual([
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://www.usechangelog.com/" },
+      { "@type": "ListItem", position: 2, name: "Guides", item: "https://www.usechangelog.com/guides" },
+    ]);
   });
 });
 

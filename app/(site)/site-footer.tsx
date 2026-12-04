@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { brand, legal } from "./content";
+import { brand, discover, legal } from "./content";
 import { container } from "./layout-styles";
 
-// The footer of the landing, the public page and the legal pages: the brand, Privacy · Terms
-// (#18), and whatever the page adds after them (the landing's copyright and credit).
-// `prefix` reads before the brand, e.g. "Powered by" under a workspace's changelog.
-// `legalLinks={false}` drops Privacy · Terms: a customer's changelog isn't our page to footnote.
+// The footer of the landing, the public page and the legal pages: the brand, Use cases ·
+// Guides · Privacy · Terms (#18), and whatever the page adds after them (the landing's
+// copyright and credit). `prefix` reads before the brand, e.g. "Powered by" under a
+// workspace's changelog. `legalLinks={false}` drops those links: a customer's changelog
+// isn't our page to footnote.
 export function SiteFooter({ prefix, legalLinks = true, children }: {
   prefix?: string;
   legalLinks?: boolean;
@@ -25,7 +26,7 @@ export function SiteFooter({ prefix, legalLinks = true, children }: {
         {(legalLinks || children) && (
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {legalLinks &&
-              legal.links.map(({ href, label }) => (
+              [...discover.links, ...legal.links].map(({ href, label }) => (
                 <Link key={href} href={href} className="hover:text-ink">
                   {label}
                 </Link>
