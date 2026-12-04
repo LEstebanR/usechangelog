@@ -111,7 +111,7 @@ app/
   document.tsx          Shared <html> shell (fonts, analytics)
   global-not-found.tsx  Unmatched URLs: the 404 document, lang="en"
   manifest.ts           Web app manifest
-  sitemap.ts, robots.ts SEO: the public pages and changelogs with a post; /app, sign-in and /api blocked
+  sitemap.ts, robots.ts SEO: the landing, use cases, guides, legal pages and changelogs with a post; /app, sign-in and /api blocked
   globals.css           Design tokens (@theme) and motion
   (site)/               Marketing site, sign-in and the app. Document language is English
     page.tsx            Landing page
@@ -119,7 +119,9 @@ app/
     layout.tsx          Metadata and Open Graph for that tree
     not-found.tsx       404 page (unknown routes and notFound())
     privacy/, terms/    Privacy policy and terms (shell in legal-page.tsx)
-    site-footer.tsx     Footer of the landing, the public page and the legal pages (brand; Privacy · Terms except on the public page)
+    use-cases/          Public pages: a public changelog, release notes, and the What's new widget
+    guides/             Guides: how to write a changelog, and changelog vs release notes
+    site-footer.tsx     Footer of the landing, the public page and the legal pages (brand; Use cases · Guides · Privacy · Terms, except on a customer's changelog)
     layout-styles.ts    Page width and gutters shared by those pages
     latest.tsx          Rotating "Latest from Acme" feed in the hero
     reveal.tsx          Scroll reveals (IntersectionObserver)
