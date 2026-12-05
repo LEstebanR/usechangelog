@@ -241,14 +241,14 @@ describe("watchPending", () => {
 });
 
 describe("trackView", () => {
-  // Polar's return to /app/billing?checkout=success counts once: a reload finds the plain URL.
-  test("sends the event, then drops the query from the address", async () => {
+  // Polar's return to /app/billing?checkout=success counts once: a reload finds ?checkout=activating.
+  test("sends the event, then replaces the address", async () => {
     const replaced: unknown[][] = [];
     (globals.window as { history?: unknown }).history = { replaceState: (...args: unknown[]) => replaced.push(args) };
     await load();
-    client.trackView({ event: "subscription_started", properties: {} }, "/app/billing");
+    client.trackView({ event: "subscription_started", properties: {} }, "/app/billing?checkout=activating");
     await flush();
     expect(calls.slice(1)).toEqual([["capture", "subscription_started", {}, undefined]]);
-    expect(replaced).toEqual([[null, "", "/app/billing"]]);
+    expect(replaced).toEqual([[null, "", "/app/billing?checkout=activating"]]);
   });
 });

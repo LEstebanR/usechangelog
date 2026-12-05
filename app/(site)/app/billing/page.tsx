@@ -31,7 +31,9 @@ export default async function BillingPage({ searchParams }: PageProps<"/app/bill
   const plan = PLANS[planOf(billing)];
   const limit = projectLimit(billing);
   const pastDue = status === "past_due";
-  const backFromCheckout = checkout === "success";
+  // "success" is Polar's return after paying; "activating" is the same state without counting it
+  // again (a reload after the first count, or a second checkout whose payment Polar already has).
+  const backFromCheckout = checkout === "success" || checkout === "activating";
   // Back from the checkout before the webhook has landed, or a free trial.
   const shown = backFromCheckout && !hasSubscription(billing) ? "activating" : status === "active" && account?.trialEndsAt ? "trial" : status;
   const { dot, title, detail } = STATUS[shown];
@@ -41,10 +43,10 @@ export default async function BillingPage({ searchParams }: PageProps<"/app/bill
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-8">
       <h1 className="font-display text-3xl font-medium tracking-tight">Billing</h1>
-      {/* Polar sends the browser here after a paid checkout (#97). The query is dropped once it's
-          sent, so a reload doesn't count it again; the page keeps showing what it rendered. */}
-      {backFromCheckout && (
-        <TrackView event={{ event: "subscription_started", properties: {} }} replaceUrl="/app/billing" />
+      {/* Polar sends the browser here after a paid checkout (#97). Once it's sent the query becomes
+          "activating", so a reload keeps the activating state without counting it again. */}
+      {checkout === "success" && (
+        <TrackView event={{ event: "subscription_started", properties: {} }} replaceUrl="/app/billing?checkout=activating" />
       )}
 
       {/* The account's plan and which of its projects it publishes: the oldest ones (#65). */}
