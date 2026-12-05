@@ -17,7 +17,7 @@ describe("sitemap", () => {
     expect(paths).toContain("/privacy");
     expect(paths).toContain("/terms");
     expect(paths).toContain("/conexory");
-    expect(paths).not.toContain("/pricing");
+    expect(paths).toContain("/pricing");
     expect(paths).not.toContain("/app");
     expect(paths).not.toContain("/blog");
   });

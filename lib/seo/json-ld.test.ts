@@ -25,6 +25,30 @@ describe("marketingJsonLd", () => {
     expect(marketing.publisher).toEqual({ "@id": "https://www.usechangelog.com/#organization" });
     expect(JSON.stringify(marketing)).not.toMatch(/price|offers/i);
   });
+
+  test("lists the offers it is given, and none when the list is empty", () => {
+    const data = marketingJsonLd({
+      name: "UseChangelog",
+      description: "A public changelog.",
+      url: "https://www.usechangelog.com/",
+      offers: [
+        { name: "Free", amount: "0", currency: "USD" },
+        { name: "Pro", amount: "9.99", currency: "USD", interval: "month" },
+      ],
+    });
+    expect(data.offers).toEqual([
+      { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD" },
+      {
+        "@type": "Offer",
+        name: "Pro",
+        price: "9.99",
+        priceCurrency: "USD",
+        priceSpecification: { "@type": "UnitPriceSpecification", price: "9.99", priceCurrency: "USD", unitText: "month" },
+      },
+    ]);
+    const none = marketingJsonLd({ name: "UseChangelog", description: "…", url: "https://www.usechangelog.com/", offers: [] });
+    expect(JSON.stringify(none)).not.toMatch(/price|offers/i);
+  });
 });
 
 describe("organizationJsonLd", () => {

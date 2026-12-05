@@ -58,22 +58,29 @@ export function webhookSecret() {
   return secret;
 }
 
-const NO_PLAN = { price: null, trial: null };
+type Offer = { amount: string; currency: string; interval: string };
+
+const NO_PLAN = { price: null, trial: null, offer: null };
 
 // The plan as Polar has it: its price ("$9.99 / month") and free trial ("15-day free trial"),
 // each null when there is none or it can't be read. Pages then say only "Monthly plan".
-// Neither is ever written in our code. The landing caches it for an hour (#9); the billing
+// `offer` is the same price as data ("9.99", "USD", "month") for /pricing's JSON-LD.
+// None of them is ever written in our code. The landing caches it for an hour (#9); the billing
 // page reads it per request. Without Polar set up, it quietly gives nothing.
-export async function readPlan() {
+export async function readPlan(): Promise<{ price: string | null; trial: string | null; offer: Offer | null }> {
   const config = readPolarConfig();
   if (!config) return NO_PLAN;
   try {
     const { accessToken, productId, environment } = config;
     const product = await getProducts(createPolarCore({ accessToken, environment }))(productId);
     const price = product.prices.find((p): p is models.ProductPriceFixed => p.amount_type === "fixed" && !p.is_archived);
+    const interval = product.recurring_interval ?? "month";
     return {
-      price: price ? `${formatAmount(price.price_amount, price.price_currency)} / ${product.recurring_interval ?? "month"}` : null,
+      price: price ? `${formatAmount(price.price_amount, price.price_currency)} / ${interval}` : null,
       trial: product.trial_interval ? `${product.trial_interval_count ?? 1}-${product.trial_interval} free trial` : null,
+      offer: price
+        ? { amount: (price.price_amount / 100).toFixed(2), currency: price.price_currency.toUpperCase(), interval }
+        : null,
     };
   } catch (error) {
     console.error("Couldn't read the plan from Polar", error);

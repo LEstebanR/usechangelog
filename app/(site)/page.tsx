@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { PLANS } from "@/lib/billing/plans";
 import { readPlan } from "@/lib/billing/polar";
 import { audience, brand, closing, example, footer, github, hero, how, liveChangelogs, ownChangelog, posts, problem, publicPath, shippedPosts, signIn, widget } from "./content";
 import { Latest } from "./latest";
+import { Plans } from "./plans";
 import { pageMetadata, siteDescription, siteTitle } from "./metadata";
 import { Reveal } from "./reveal";
 import { SiteFooter } from "./site-footer";
@@ -30,6 +30,7 @@ const navLinks = [
   { href: "#changelog", label: "Example" },
   { href: "#widget", label: "Widget" },
   { href: "#github", label: "GitHub" },
+  { href: "/pricing", label: "Pricing" },
 ];
 
 // Places content on columns 4–12 of the 12-column grid, like section headings.
@@ -502,27 +503,7 @@ export default async function Home() {
           padding="py-16 md:py-20"
         >
           <Indented className="mt-8">
-            <div className="mb-10 grid border-t border-ink sm:grid-cols-2">
-              {[
-                { name: PLANS.free.name, price: closing.plans.free.price, text: closing.plans.free.text(PLANS.free.projects) },
-                {
-                  name: PLANS.pro.name,
-                  price: price ?? closing.plans.pro.price,
-                  text: closing.plans.pro.text(PLANS.pro.projects, trial),
-                },
-              ].map((plan, i) => (
-                <div
-                  key={plan.name}
-                  className={`py-6 ${i === 0 ? "border-b border-hairline sm:border-b-0 sm:pr-8" : "sm:pl-8"}`}
-                >
-                  <h3 className="flex items-baseline justify-between gap-4 font-display text-2xl font-medium tracking-tight">
-                    {plan.name}
-                    <span className="text-lg tabular-nums text-graphite">{plan.price}</span>
-                  </h3>
-                  <p className="mt-3 leading-relaxed text-graphite">{plan.text}</p>
-                </div>
-              ))}
-            </div>
+            <Plans price={price} trial={trial} className="mb-10" />
             <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
               <a
                 href={hero.primaryCta.href}
@@ -534,6 +515,12 @@ export default async function Home() {
               <p id="signup-status" className="text-graphite">
                 {closing.status}
               </p>
+              <a
+                href={closing.pricingLink.href}
+                className="text-blue underline underline-offset-4 hover:text-ink"
+              >
+                {closing.pricingLink.label}
+              </a>
             </div>
           </Indented>
         </Section>

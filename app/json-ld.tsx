@@ -1,6 +1,6 @@
 import { brand, legal } from "./(site)/content";
 import { siteDescription } from "./(site)/metadata";
-import { articleJsonLd, collectionJsonLd, jsonLdScript, marketingJsonLd, organizationId, organizationJsonLd, softwareId, webPageJsonLd } from "@/lib/seo/json-ld";
+import { articleJsonLd, collectionJsonLd, jsonLdScript, marketingJsonLd, organizationId, organizationJsonLd, softwareId, webPageJsonLd, type PlanOffer } from "@/lib/seo/json-ld";
 import { siteUrl } from "@/lib/site";
 
 export function JsonLd({ data }: { data: unknown }) {
@@ -16,13 +16,14 @@ export function OrganizationJsonLd() {
   return <JsonLd data={organizationJsonLd({ name: brand, url: siteRoot(), email: legal.contact })} />;
 }
 
-// Organization and SoftwareApplication. Not the app or sign-in, and never a price.
-export function MarketingJsonLd() {
+// Organization and SoftwareApplication. Not the app or sign-in. A price only through
+// `offers`, which /pricing builds from Polar (#95).
+export function MarketingJsonLd({ offers }: { offers?: PlanOffer[] }) {
   const url = siteRoot();
   return (
     <>
       <OrganizationJsonLd />
-      <JsonLd data={marketingJsonLd({ name: brand, description: siteDescription, url })} />
+      <JsonLd data={marketingJsonLd({ name: brand, description: siteDescription, url, offers })} />
     </>
   );
 }

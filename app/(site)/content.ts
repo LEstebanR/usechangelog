@@ -178,6 +178,38 @@ export const closing = {
     },
   },
   status: "Sign up free and publish your first changelog today.",
+  pricingLink: { href: "/pricing", label: "Compare plans" },
+};
+
+// /pricing (#95): the plans above plus a short FAQ. The limits come from PLANS, Pro's price
+// and trial from Polar; past_due and canceled are Free (AGENTS.md → Paywall).
+export const pricing = {
+  label: "Pricing",
+  lede: "Sign up free and publish your first changelog. Move to Pro when you have more than one product to announce.",
+  faqTitle: "Questions",
+  faq: (free: number, pro: number, trial: string | null) => [
+    {
+      question: "Is there a free plan?",
+      answer: `Yes. Free publishes ${free} project, with its public page and widget. Signing up is free and needs no card.`,
+    },
+    {
+      question: "What does Pro add?",
+      answer: `Up to ${pro} projects, each with its own public page and widget. Neither plan has a limit on posts or on widget traffic.`,
+    },
+    {
+      question: "How is Pro billed?",
+      answer: `Monthly, through Polar, our merchant of record: it takes the payment and sends the receipts.${trial ? ` A new subscription starts with a ${trial}.` : ""}`,
+    },
+    {
+      question: "How do I cancel?",
+      answer:
+        "Any time, from Billing in the app, which opens Polar's customer portal. There you also change the card. When the subscription ends, the account is on Free again.",
+    },
+    {
+      question: "What happens to my projects on Free?",
+      answer: `The oldest ${free === 1 ? "project keeps" : `${free} projects keep`} publishing. The others keep their posts, but their page and widget aren't public until the account is on Pro again. The same applies while a payment is failing.`,
+    },
+  ],
 };
 
 export const signIn = { label: "Sign in", href: "/sign-in" };
@@ -198,6 +230,7 @@ export const discover = {
   links: [
     { href: "/use-cases", label: "Use cases" },
     { href: "/guides", label: "Guides" },
+    { href: "/pricing", label: "Pricing" },
   ],
 };
 

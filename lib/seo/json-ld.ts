@@ -21,8 +21,23 @@ export function organizationJsonLd({ name, url, email }: { name: string; url: st
   };
 }
 
-// The product, on the marketing pages. No price: that comes from Polar, never from code.
-export function marketingJsonLd({ name, description, url }: { name: string; description: string; url: string }) {
+// One plan as a schema.org Offer. `amount` is a decimal string ("9.99"); `interval` is
+// the billing period as Polar names it ("month"), absent for Free.
+export type PlanOffer = { name: string; amount: string; currency: string; interval?: string };
+
+// The product, on the marketing pages. No price by default: /pricing passes `offers`, built
+// from what Polar returns at render time, never from a price written in code (#95).
+export function marketingJsonLd({
+  name,
+  description,
+  url,
+  offers,
+}: {
+  name: string;
+  description: string;
+  url: string;
+  offers?: PlanOffer[];
+}) {
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -33,6 +48,26 @@ export function marketingJsonLd({ name, description, url }: { name: string; desc
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
     publisher: { "@id": organizationId(url) },
+    ...(offers?.length
+      ? {
+          offers: offers.map((offer) => ({
+            "@type": "Offer",
+            name: offer.name,
+            price: offer.amount,
+            priceCurrency: offer.currency,
+            ...(offer.interval
+              ? {
+                  priceSpecification: {
+                    "@type": "UnitPriceSpecification",
+                    price: offer.amount,
+                    priceCurrency: offer.currency,
+                    unitText: offer.interval,
+                  },
+                }
+              : {}),
+          })),
+        }
+      : {}),
   };
 }
 
