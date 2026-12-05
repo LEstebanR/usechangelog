@@ -27,6 +27,13 @@ const checks: [name: string, pattern: RegExp, hint: string][] = [
 if (isProduction) checks.push(["NEXT_PUBLIC_SITE_URL", /^https:\/\/[^/\s]+\/?$/, "the https:// origin of the production site"]);
 // The welcome email (#76). Optional elsewhere: without it, nothing is sent.
 if (isProduction) checks.push(["RESEND_API_KEY", /^re_\S+$/, "a Resend API key (re_…) with sending access to usechangelog.com"]);
+// PostHog (#97) is optional, but half set means silently off: once one is set, check both.
+if (isProduction && (process.env.NEXT_PUBLIC_POSTHOG_KEY || process.env.NEXT_PUBLIC_POSTHOG_HOST)) {
+  checks.push(
+    ["NEXT_PUBLIC_POSTHOG_KEY", /^phc_\S+$/, "the PostHog project API key (phc_…)"],
+    ["NEXT_PUBLIC_POSTHOG_HOST", /^https:\/\/[^/\s]+\/?$/, "the PostHog ingest host, like https://us.i.posthog.com"],
+  );
+}
 
 const problems = checks.flatMap(([name, pattern, hint]) => {
   const value = process.env[name];

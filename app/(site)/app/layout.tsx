@@ -7,6 +7,7 @@ import { renderMarkdown } from "@/lib/markdown";
 import { countPublishedPosts, listPublishedPosts } from "@/lib/posts/server";
 import { publicUrl } from "@/lib/site";
 import { getCurrentWorkspace, listWorkspaces } from "@/lib/workspace/server";
+import { IdentifyUser } from "../../analytics";
 import { EnterSubmits } from "../enter-submits";
 import { secondaryButtonClass } from "../form-styles";
 import { SubmitButton } from "../submit-button";
@@ -34,6 +35,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   return (
     <div className="min-h-dvh bg-wash">
       <EnterSubmits />
+      <IdentifyUser id={user.id} />
       <SiteHeader home="/app" compact>
         {/* min-w-0: on a narrow phone the picker and the preview shrink and truncate, so the
             header never scrolls sideways. Sign out keeps its size. */}

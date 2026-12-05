@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Inlined into the browser bundle: PostHog only sends from Vercel Production (#97), and
+  // this doesn't depend on Vercel's "expose system environment variables" setting.
+  env: { NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV || "" },
   // Unmatched URLs have no single root layout (the marketing site and a changelog are separate
   // documents), so the global 404 owns the <html> tag, including lang.
   experimental: { globalNotFound: true },

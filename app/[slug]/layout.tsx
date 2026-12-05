@@ -18,5 +18,5 @@ export const viewport: Viewport = {
 export default async function ChangelogLayout({ children, params }: LayoutProps<"/[slug]">) {
   const slug = (await params).slug.toLowerCase();
   const workspace = await getWorkspaceBySlug(slug);
-  return <Document lang={changelogLanguage(workspace?.widgetLang)}>{children}</Document>;
+  return <Document lang={changelogLanguage(workspace?.widgetLang)} readers>{children}</Document>;
 }

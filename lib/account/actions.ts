@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { queueAnalytics } from "@/lib/analytics/server";
 import { clearAuthCookies, requireUser } from "@/lib/auth/server";
 import { revokeSubscriptionsInPolar } from "@/lib/billing/polar";
 import { getCurrentAccount } from "@/lib/workspace/server";
@@ -43,5 +44,6 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
 
   // The user and its sessions are gone; this browser is signed out too.
   await clearAuthCookies();
+  await queueAnalytics({ events: [], reset: true });
   redirect("/?deleted=1");
 }

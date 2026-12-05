@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
+import { track } from "@/lib/analytics/client";
 import { sendFeedback } from "@/lib/feedback/actions";
 import { FEEDBACK_KINDS, FEEDBACK_LABELS, type FeedbackState, MESSAGE_MAX } from "@/lib/feedback/form";
 import { inputClass, primaryButtonClass, secondaryButtonClass } from "../form-styles";
@@ -44,6 +45,11 @@ function FeedbackForm({ onDone }: { onDone: () => void }) {
   const [state, action, pending] = useActionState(sendFeedback, initial);
   const [length, setLength] = useState(0);
   const pathname = usePathname();
+
+  // Only the kind goes to PostHog, never the message.
+  useEffect(() => {
+    if (state.ok) track({ event: "feedback_submitted", properties: { kind: state.values.kind } });
+  }, [state]);
 
   // After a sent message: show the thanks for a moment, then close.
   useEffect(() => {

@@ -101,6 +101,7 @@ The GitHub Actions workflow and the pull request template section are in [`examp
 | Payments | [Polar](https://polar.sh) as merchant of record: the Pro plan (Free never goes through Polar), sandbox on previews | ✅ In use |
 | Email | [Resend](https://resend.com) through its API (`resend`): the magic link (from Neon Auth's `send.magic_link` webhook) and the welcome email | ✅ In use |
 | Analytics | [Vercel Web Analytics](https://vercel.com/docs/analytics): cookieless page views on the site and public changelogs (`@vercel/analytics`) | ✅ In use |
+| Product analytics and errors | [PostHog](https://posthog.com) from the browser only (`posthog-js`, `instrumentation-client.ts`, `lib/analytics/`): page views, exceptions and the product events in `lib/analytics/events.ts`, on Production only. Nothing is tracked from the server or the widget | ✅ In use |
 
 The reasoning behind each choice is in its issue. For example, [#4](https://github.com/LEstebanR/usechangelog/issues/4) explains why it's Neon's auth and not Clerk.
 
@@ -109,6 +110,7 @@ The reasoning behind each choice is in its issue. For example, [#4](https://gith
 ```
 app/
   document.tsx          Shared <html> shell (fonts, analytics)
+  analytics.tsx         PostHog islands: events queued by Server Actions, identify, one-off views
   global-not-found.tsx  Unmatched URLs: the 404 document, lang="en"
   manifest.ts           Web app manifest
   sitemap.ts, robots.ts SEO: the landing, pricing, use cases, guides, legal pages and changelogs with a post; /app, sign-in and /api blocked
@@ -220,6 +222,7 @@ Every variable the code reads is in `.env.example`, by name only. `bun run check
 | `POLAR_ALLOW_DISCOUNT_CODES` | Optional and temporary: discount field in the checkout during Polar's account review | — | Only during the review | Set by hand, delete after |
 | `NEXT_PUBLIC_SITE_URL` | Canonical URL for metadata (`metadataBase`, `og:url`) | Unset: the preview's own URL (`VERCEL_URL`) | `https://www.usechangelog.com` | Fixed |
 | `RESEND_API_KEY` | The welcome email (#76) and the magic link (#83). Without it nothing is sent, and a branch whose `send.magic_link` webhook is on can't sign in by email | Optional, the same key to try it | Required (`check-env`) | Resend → API Keys: `usechangelog-production`, *Sending access*, domain `usechangelog.com` |
+| `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` | Optional: PostHog in the browser (#97). Turn on *Discard client IP data* in the PostHog project first. Only Production sends, and only with both set; on Production, `check-env` checks both once either is set | Unset (ignored if set) | UseChangelog's own PostHog project | PostHog → Project settings: the project API key (`phc_…`) and its ingest host (`https://us.i.posthog.com` or `https://eu.i.posthog.com`) |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | Optional, local only: `widget-test`, `api-test` and `smoke` against a protected preview | — | — | Vercel → Deployment Protection → Protection Bypass for Automation |
 | `SMOKE_LINK`, `SMOKE_ALLOW_PRODUCTION` | Optional, local only: `bun run smoke` | — | — | You |
 | `VERCEL`, `VERCEL_ENV`, `VERCEL_URL` | Which environment this is | Set by Vercel | Set by Vercel | Never set them yourself |
@@ -261,6 +264,12 @@ DATABASE_URL="$(neonctl connection-string production --pooled)" bun run admin:gr
 `vercel env pull` doesn't work for this: Vercel marks the database URL as sensitive and pulls it empty.
 
 To take it away, delete the user's row from `user_roles`.
+
+### Product analytics
+
+PostHog (#97) runs in the browser only, and only on Production with `NEXT_PUBLIC_POSTHOG_KEY` and `NEXT_PUBLIC_POSTHOG_HOST` set: previews and local dev never load it. `instrumentation-client.ts` starts it with page views (`$pageview`, `$pageleave`), exception autocapture (errors from browser extensions are dropped) and `person_profiles: "identified_only"`. The `/app` layout identifies the user by id only (never the email); signing out or deleting the account resets it in that browser, but PostHog keeps the id and its events until deleted there by hand. On public changelogs nothing is stored in the reader's browser (memory persistence), no one is identified, and only `public_changelog_viewed` is sent: no page views, page leaves or errors there. The PostHog project must have **Discard client IP data** on (Project settings) before the env vars are set: posthog-js can't drop the IP itself, and the privacy page says it's discarded.
+
+The product events and their properties are typed in `lib/analytics/events.ts`; never a post's text or a feedback message. Events that happen in a Server Action (`post_created`, `post_published`, `workspace_created`) or in `/auth/callback` (`signup_completed`) are queued in a one-minute cookie, `uc_analytics`, and the browser sends them (`app/analytics.tsx`): on the next path change, or, for an action that ends on the same route (creating a project from `/app`), when the cookie appears (Cookie Store change event, plus a check every second). Nothing is sent from the server and nothing reads the database for analytics. The embeddable widget isn't instrumented.
 
 ### Checking a production subscription
 

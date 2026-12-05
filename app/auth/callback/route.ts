@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { analyticsConfig, isNewSignUp, pendingSetCookie } from "@/lib/analytics/events";
 import { getAuthHandlers } from "@/lib/auth/server";
 
 const VERIFIER = "neon_auth_session_verifier";
@@ -10,7 +11,8 @@ const VERIFIER = "neon_auth_session_verifier";
 export async function GET(request: NextRequest) {
   // signInWithGoogle adds ?via=google, so a failed Google exchange doesn't
   // show the magic link's "link already used" message.
-  const failed = `/sign-in?error=${request.nextUrl.searchParams.get("via") === "google" ? "GOOGLE_FAILED" : "INVALID_TOKEN"}`;
+  const google = request.nextUrl.searchParams.get("via") === "google";
+  const failed = `/sign-in?error=${google ? "GOOGLE_FAILED" : "INVALID_TOKEN"}`;
   const verifier = request.nextUrl.searchParams.get(VERIFIER);
   if (!verifier) return redirectTo(request, failed);
 
@@ -24,6 +26,13 @@ export async function GET(request: NextRequest) {
   const response = redirectTo(request, data?.user ? "/app" : failed);
   for (const cookie of session.headers.getSetCookie()) {
     response.headers.append("Set-Cookie", cookie);
+  }
+  // PostHog (#97): the browser sends it on /app, after identifying the user there. From the
+  // session the exchange already returned: no extra request to Neon.
+  if (data?.user && data.session && analyticsConfig() && isNewSignUp(data.user, data.session)) {
+    const pending = { events: [{ event: "signup_completed" as const, properties: { method: google ? ("google" as const) : ("email" as const) } }] };
+    // Appended like the auth cookies: response.cookies.set would rewrite every Set-Cookie header.
+    response.headers.append("Set-Cookie", pendingSetCookie(pending));
   }
   return response;
 }

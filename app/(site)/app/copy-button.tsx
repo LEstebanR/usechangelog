@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { track } from "@/lib/analytics/client";
+import type { AnalyticsEvent } from "@/lib/analytics/events";
 import { secondaryButtonClass } from "../form-styles";
 
 // Copies `text` to the clipboard and says so for a moment. If the browser blocks the
-// clipboard, nothing happens; the text itself stays selectable.
-export function CopyButton({ text, label }: { text: string; label: string }) {
+// clipboard, nothing happens; the text itself stays selectable. `event` goes to PostHog on a copy.
+export function CopyButton({ text, label, event }: { text: string; label: string; event?: AnalyticsEvent }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -16,6 +18,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
         } catch {
           return;
         }
+        if (event) track(event);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       }}

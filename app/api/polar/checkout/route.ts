@@ -19,9 +19,10 @@ export async function GET(request: NextRequest) {
   const account = (await getCurrentAccount()) ?? (await ensureAccount(user.id));
   // One subscription per account: an active or failing one is managed in the portal,
   // so billing shows its real state. Polar is asked too, for a payment whose webhook
-  // hasn't landed yet: that one is still activating.
+  // hasn't landed yet: that one is still activating, and was already counted when Polar
+  // returned from its checkout, so it doesn't go through ?checkout=success again.
   if (hasSubscription(account)) redirect("/app/billing");
-  if (await hasActiveSubscriptionInPolar(account.id)) redirect("/app/billing?checkout=success");
+  if (await hasActiveSubscriptionInPolar(account.id)) redirect("/app/billing?checkout=activating");
 
   const { accessToken, productId, environment } = polarConfig();
   const origin = await getOrigin();
