@@ -15,11 +15,12 @@ An issue is ready when someone can develop it without asking questions, and the 
    - **Overlap:** is part of this already in another issue? Remove it from one of them.
    - **Open PRs:** `gh pr list` before editing an issue that depends on one, and again right before publishing. A PR can merge, and close its issue, while you write, which changes what "Depende de" and "Hecho cuando" should say.
    - **Manual state:** when reviewing the backlog, compare the database with the vendor (for billing, `bun run polar:state <slug>` with production's env; it reads only). A workspace `active` without a Polar subscription, or a subscription without a workspace, is a decision made by hand that the issues should name.
+   - **Vendor drift:** for an issue that touches a vendor already configured (PostHog, Polar, Neon Auth, Vercel), read its live settings through its MCP or CLI before writing, not only what the README or a past PR says. A console onboarding can change a setting with no code change; in #97, PostHog's onboarding turned session replay on after the PR set it off. Name any difference in the issue.
 3. **Verify external facts.** For any vendor, library or service (pricing, limits, domain requirements, APIs, Next.js version behavior):
    - Read the current docs (`WebFetch`/`WebSearch`, or `node_modules/next/dist/docs/` for Next.js).
    - Cite them in **References**.
    - Never state a limit or a price from memory.
-4. **When there's a choice of tool or approach,** compare 2–3 real options against this project's constraints: the `www.usechangelog.com` domain (no email domain yet, #24), a solo developer, the MVP scope, the services we already use. Pick one and say what we give up.
+4. **When there's a choice of tool or approach,** compare 2–3 real options against this project's constraints: the `www.usechangelog.com` domain (the apex `usechangelog.com` answers with a 308 to `www`, so checks, allowed origins, URLs in vendor settings and `curl` use `www` or `-L`; no email domain yet, #24), a solo developer, the MVP scope, the services we already use. Pick one and say what we give up.
 
 ## Structure
 
@@ -44,6 +45,7 @@ Use `.github/ISSUE_TEMPLATE/feature.md` for product work and `.github/ISSUE_TEMP
 - **One outcome per issue.** If "Hecho cuando" needs two unrelated demos, split the issue.
 - **Testable criteria:** every item can be checked as true or false. No "works well" or "looks good".
 - **Checkable by the developer:** a "Hecho cuando" item is something the PR can show: a test, a preview check, a command's output. What only a person can do (a run by someone who didn't write the code, a real payment, the owner's approval of a text) goes under "Lo hace el owner", and "Hecho cuando" says only that it was handed over.
+- **Production check when the preview can't show it:** if the change only acts in Production (analytics, billing webhooks, anything gated on `VERCEL_ENV=production`), "Hecho cuando" adds a check after the merge on `https://www.usechangelog.com`, with the exact signal: the network request and its status, the event or row that must appear, and what must not happen (for example, nothing stored in a reader's browser). The preview check then only proves nothing breaks.
 - **No invented facts:** if something can't be confirmed before implementing, like an exact table name, say so and make confirming it part of the work.
 - **Real names:** tables, columns, routes and functions that already exist are named exactly as in the code (`db/schema.ts` for columns, e.g. `published_on`, not `published_at`). Check them before writing.
 - **Changing a decision:** if a rewrite changes a decision from the previous version, say so at the top in one line, and list the affected issues and PRs in "Impacto".
