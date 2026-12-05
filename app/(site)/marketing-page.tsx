@@ -24,6 +24,9 @@ function MarketingNav() {
       <Link href="/guides" className="hidden text-graphite hover:text-ink sm:inline">
         Guides
       </Link>
+      <Link href="/pricing" className="hidden text-graphite hover:text-ink sm:inline">
+        Pricing
+      </Link>
       <Link href={signIn.href} className="hidden whitespace-nowrap text-graphite hover:text-ink sm:inline">
         {signIn.label}
       </Link>

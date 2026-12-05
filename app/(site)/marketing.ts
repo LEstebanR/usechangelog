@@ -1,3 +1,4 @@
+import { PLANS } from "@/lib/billing/plans";
 import { brand } from "./content";
 
 // Public pages a search can land on. The sitemap, the footer and each page's metadata
@@ -86,7 +87,22 @@ export const changelogVsReleaseNotes: MarketingEntry = {
   summary: "A changelog is the running list. Release notes belong to one version. Most small products need the list.",
 };
 
+export const pricingPage: MarketingEntry = {
+  path: "/pricing",
+  title: `Pricing — ${brand}`,
+  description: `UseChangelog pricing: Free publishes ${PLANS.free.projects} changelog with its widget, no card needed. Pro, billed monthly, publishes up to ${PLANS.pro.projects} projects.`,
+  heading: "Free to start. Pro for more projects.",
+  crumb: "Pricing",
+  summary: "Free and Pro, what each one publishes, and how billing works.",
+};
+
 export const useCasePages = [publicChangelog, releaseNotes, whatsNewWidget] as const;
 export const guidePages = [howToWrite, changelogVsReleaseNotes] as const;
 
-export const marketingPages: readonly MarketingEntry[] = [useCasesIndex, ...useCasePages, guidesIndex, ...guidePages];
+export const marketingPages: readonly MarketingEntry[] = [
+  pricingPage,
+  useCasesIndex,
+  ...useCasePages,
+  guidesIndex,
+  ...guidePages,
+];

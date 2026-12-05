@@ -3,7 +3,7 @@ import { brand, discover, legal } from "./content";
 import { container } from "./layout-styles";
 
 // The footer of the landing, the public page and the legal pages: the brand, Use cases ·
-// Guides · Privacy · Terms (#18), and whatever the page adds after them (the landing's
+// Guides · Pricing · Privacy · Terms (#18, #95), and whatever the page adds after them (the landing's
 // copyright and credit). `prefix` reads before the brand, e.g. "Powered by" under a
 // workspace's changelog. `legalLinks={false}` drops those links: a customer's changelog
 // isn't our page to footnote.

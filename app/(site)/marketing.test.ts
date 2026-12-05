@@ -24,8 +24,8 @@ describe("marketing pages", () => {
     }
   });
 
-  test("there is no pricing page in this set", () => {
-    expect(marketingPages.some((page) => page.path === "/pricing" || page.path.startsWith("/pricing/"))).toBe(false);
+  test("includes /pricing, so the sitemap lists it (#95)", () => {
+    expect(marketingPages.map((page) => page.path)).toContain("/pricing");
   });
 
   test("covers the jobs and at least one guide", () => {
