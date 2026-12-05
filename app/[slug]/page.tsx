@@ -11,6 +11,7 @@ import { changelogLanguage, ogLocale } from "@/lib/seo/language";
 import { siteUrl } from "@/lib/site";
 import type { WidgetLang } from "@/lib/widget/copy";
 import { getWorkspaceBySlug } from "@/lib/workspace/server";
+import { TrackView } from "../analytics";
 import { JsonLd } from "../json-ld";
 import { PostTags } from "../(site)/app/post-tags";
 import { Grid } from "../(site)/grid";
@@ -85,6 +86,7 @@ export default async function PublicChangelog({ params }: PageProps<"/[slug]">) 
         />
       )}
       <Grid />
+      <TrackView event={{ event: "public_changelog_viewed", properties: { slug } }} />
 
       <main className={`${container} flex-1 pb-20 pt-16 md:pb-28 md:pt-24`}>
         <div className="grid gap-y-4 md:grid-cols-12">

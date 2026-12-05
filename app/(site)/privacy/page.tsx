@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMetadata({
 // Plain-language privacy policy (#18). Not legal advice; the owner approves the text.
 export default function PrivacyPage() {
   return (
-    <LegalPage label="Privacy" title="What we keep, and why." updated="October 8, 2026">
+    <LegalPage label="Privacy" title="What we keep, and why." updated="December 5, 2026">
       <MarketingJsonLd />
       <p>
         UseChangelog is operated by {legal.operator}. This page explains what we store, what we use it for and who
@@ -62,6 +62,12 @@ export default function PrivacyPage() {
           our site and on public changelog pages, without cookies and without identifying anyone.
         </li>
         <li>
+          <strong>PostHog</strong>: product analytics and error reports. It records the pages you visit on our site
+          and in the app, the errors your browser hits, and a few actions in the app, like creating a project or
+          publishing a post, by their kind only: never the text of your posts or messages. In the app it knows your
+          account id and email.
+        </li>
+        <li>
           <strong>Polar</strong>: payments, as our merchant of record. Polar runs the checkout, invoices and taxes,
           and handles your payment details under its own privacy policy.
         </li>
@@ -73,13 +79,15 @@ export default function PrivacyPage() {
       <h2>The people who read your changelog</h2>
       <p>
         Your public page and the widget don&apos;t set cookies and don&apos;t track their readers. Visits to your
-        public page are counted anonymously by Vercel Web Analytics; the widget isn&apos;t counted at all.
+        public page are counted anonymously by Vercel Web Analytics and PostHog, without storing anything in the
+        reader&apos;s browser; the widget isn&apos;t counted at all.
       </p>
 
       <h2>Cookies</h2>
       <p>
-        Only the cookies that keep you signed in. Our page-view counting uses no cookies, and there are no advertising
-        cookies.
+        The cookies that keep you signed in, and one that lasts a minute to pass an app action to our analytics.
+        On our site and in the app, PostHog keeps an anonymous id in your browser&apos;s local storage to tell visits
+        apart. There are no advertising cookies.
       </p>
 
       <h2>Deleting your account</h2>

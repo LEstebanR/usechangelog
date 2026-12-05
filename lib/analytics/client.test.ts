@@ -1,0 +1,152 @@
+import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
+
+// The browser side of PostHog (#97), with the SDK mocked and a minimal window and document.
+// Needs `bun test --isolate` (the `test` script).
+const calls: unknown[][] = [];
+let distinctId = "anon-1";
+let identified = false;
+const posthog = {
+  init: (...args: unknown[]) => calls.push(["init", ...args]),
+  capture: (...args: unknown[]) => calls.push(["capture", ...args]),
+  identify: (...args: unknown[]) => calls.push(["identify", ...args]),
+  reset: () => calls.push(["reset"]),
+  get_distinct_id: () => distinctId,
+  _isIdentified: () => identified,
+};
+mock.module("posthog-js", () => ({ default: posthog }));
+
+const env = { ...process.env };
+const globals = globalThis as unknown as { window?: unknown; document?: unknown };
+let cookie = "";
+let persistence: string | undefined;
+
+function fakeBrowser() {
+  globals.window = {};
+  globals.document = {
+    documentElement: { dataset: persistence ? { analyticsPersistence: persistence } : {} },
+    get cookie() {
+      return cookie;
+    },
+    set cookie(value: string) {
+      // Enough of a cookie jar for one cookie: a Max-Age=0 deletes it.
+      cookie = value.includes("Max-Age=0") ? "" : value.split(";")[0];
+    },
+  };
+}
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const client = await import("./client");
+const load = async () => {
+  client.initAnalytics();
+  return client;
+};
+
+beforeEach(() => {
+  calls.length = 0;
+  cookie = "";
+  persistence = undefined;
+  distinctId = "anon-1";
+  identified = false;
+  process.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_test";
+  process.env.NEXT_PUBLIC_POSTHOG_HOST = "https://us.i.posthog.com";
+  process.env.NEXT_PUBLIC_VERCEL_ENV = "production";
+  fakeBrowser();
+});
+
+afterAll(() => {
+  process.env = env;
+  delete globals.window;
+  delete globals.document;
+});
+
+describe("initAnalytics", () => {
+  test("starts PostHog with page views, exceptions and identified-only profiles", async () => {
+    const client = await load();
+    await flush();
+    const [, key, config] = calls[0] as [string, string, Record<string, unknown>];
+    expect(key).toBe("phc_test");
+    expect(config).toMatchObject({
+      api_host: "https://us.i.posthog.com",
+      person_profiles: "identified_only",
+      capture_pageview: "history_change",
+      capture_pageleave: true,
+      capture_exceptions: true,
+      autocapture: false,
+      persistence: "localStorage",
+      before_send: client.dropNoise,
+    });
+  });
+
+  test("keeps nothing in a public changelog reader's browser", async () => {
+    persistence = "memory";
+    fakeBrowser();
+    await load();
+    await flush();
+    expect((calls[0][2] as Record<string, unknown>).persistence).toBe("memory");
+  });
+
+  test("on a preview it never loads, and tracking does nothing", async () => {
+    process.env.NEXT_PUBLIC_VERCEL_ENV = "preview";
+    const client = await load();
+    client.track({ event: "checkout_started", properties: {} });
+    await flush();
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("flushPending", () => {
+  test("sends the queued events once, and deletes the cookie", async () => {
+    const client = await load();
+    const { pendingSetCookie } = await import("./events");
+    const event = { event: "workspace_created", properties: { first: true } } as const;
+    document.cookie = pendingSetCookie({ events: [event], reset: true });
+
+    client.flushPending();
+    client.flushPending();
+    await flush();
+
+    expect(cookie).toBe("");
+    expect(calls.slice(1)).toEqual([["reset"], ["capture", "workspace_created", { first: true }, undefined]]);
+  });
+});
+
+describe("identify", () => {
+  test("identifies an anonymous visitor with id and email", async () => {
+    const client = await load();
+    client.identify("user-1", "a@example.com");
+    await flush();
+    expect(calls.slice(1)).toEqual([["identify", "user-1", { email: "a@example.com" }]]);
+  });
+
+  test("does nothing when it's already that user", async () => {
+    distinctId = "user-1";
+    identified = true;
+    const client = await load();
+    client.identify("user-1", "a@example.com");
+    await flush();
+    expect(calls.slice(1)).toEqual([]);
+  });
+
+  test("another user on the same browser starts fresh", async () => {
+    distinctId = "user-1";
+    identified = true;
+    const client = await load();
+    client.identify("user-2", "b@example.com");
+    await flush();
+    expect(calls.slice(1)).toEqual([["reset"], ["identify", "user-2", { email: "b@example.com" }]]);
+  });
+});
+
+describe("dropNoise", () => {
+  test("drops browser extension errors and keeps the rest", async () => {
+    const { dropNoise } = await load();
+    const extension = {
+      uuid: "1",
+      event: "$exception",
+      properties: { $exception_list: [{ stacktrace: { frames: [{ filename: "chrome-extension://x/a.js" }] } }] },
+    };
+    const pageview = { uuid: "2", event: "$pageview", properties: {} };
+    expect(dropNoise(extension)).toBeNull();
+    expect(dropNoise(pageview)).toBe(pageview);
+  });
+});

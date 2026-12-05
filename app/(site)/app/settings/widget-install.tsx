@@ -21,7 +21,11 @@ export function WidgetInstall({ origin, widgetKey }: { origin: string; widgetKey
                 <h3 className="text-sm font-medium">{snippet.label}</h3>
                 <p className="text-sm text-graphite">{snippet.where}</p>
               </div>
-              <CopyButton text={snippet.code} label="Copy" />
+              <CopyButton
+                text={snippet.code}
+                label="Copy"
+                event={{ event: "widget_snippet_copied", properties: { snippet: snippet.id } }}
+              />
             </div>
             <pre className="mt-2 overflow-x-auto bg-wash px-3 py-2 font-mono text-sm">
               <code translate="no">{snippet.code}</code>

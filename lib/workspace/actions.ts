@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { violatedUniqueConstraint } from "@/db/errors";
 import { newWidgetKey, workspaces } from "@/db/schema";
+import { trackAfterRedirect } from "@/lib/analytics/server";
 import { requireUser } from "@/lib/auth/server";
 import { projectLimit } from "@/lib/billing/plans";
 import { redirectWithNotice } from "@/lib/notice";
@@ -66,7 +67,11 @@ export async function createWorkspace(
   if (!id) redirect("/app/billing");
 
   // Onboarding creates the account row; billing reads it later.
-  await Promise.all([ensureAccount(user.id), openProject(id)]);
+  await Promise.all([
+    ensureAccount(user.id),
+    openProject(id),
+    trackAfterRedirect({ event: "workspace_created", properties: { first: projects.length === 0 } }),
+  ]);
   // The /app layout shows the project picker and the nav.
   revalidatePath("/app", "layout");
   redirect("/app");

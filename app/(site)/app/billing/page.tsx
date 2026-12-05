@@ -6,7 +6,9 @@ import { PLANS, planOf, projectLimit } from "@/lib/billing/plans";
 import { canPublish, hasSubscription, type SubscriptionStatus } from "@/lib/billing/status";
 import { formatDay, toDay } from "@/lib/posts/form";
 import { getCurrentAccount, listWorkspaces } from "@/lib/workspace/server";
+import { TrackView } from "../../../analytics";
 import { primaryButtonClass, secondaryButtonClass } from "../../form-styles";
+import { CheckoutButton } from "./checkout-button";
 
 export const metadata: Metadata = { title: "Billing — UseChangelog" };
 
@@ -39,6 +41,8 @@ export default async function BillingPage({ searchParams }: PageProps<"/app/bill
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-8">
       <h1 className="font-display text-3xl font-medium tracking-tight">Billing</h1>
+      {/* Polar sends the browser here after a paid checkout (#97). A reload sends it again. */}
+      {backFromCheckout && <TrackView event={{ event: "subscription_started", properties: {} }} />}
 
       {/* The account's plan and which of its projects it publishes: the oldest ones (#65). */}
       <section className="border border-hairline bg-canvas p-8">
@@ -94,9 +98,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/app/bill
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto [&_button]:w-full">
           {!hasSubscription(billing) && !backFromCheckout && (
             <form action="/api/polar/checkout">
-              <button type="submit" className={primaryButtonClass}>
-                Upgrade to Pro
-              </button>
+              <CheckoutButton className={primaryButtonClass}>Upgrade to Pro</CheckoutButton>
             </form>
           )}
           {backFromCheckout && (

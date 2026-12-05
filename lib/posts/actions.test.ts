@@ -36,6 +36,11 @@ mock.module("./server", () => ({
   }),
 }));
 
+// PostHog events (#97) queued for the browser: kept here to check them.
+mock.module("@/lib/analytics/server", () => ({
+  trackAfterRedirect: async (...events: unknown[]) => calls.push({ op: "track", row: { events } }),
+}));
+
 const { savePost } = await import("./actions");
 const form = (intent: string) =>
   formData({ title: "Dark mode", body: "", category: "new", type: "shipped", intent, today: "2026-11-13" });
@@ -51,6 +56,7 @@ describe("savePost across projects", () => {
     expect(calls).toEqual([
       { op: "open:ws-2" },
       { op: "insert", row: expect.objectContaining({ workspaceId: "ws-2", title: "Dark mode" }) },
+      { op: "track", row: { events: [{ event: "post_created", properties: { status: "draft", category: "new", type: "shipped" } }] } },
     ]);
   });
 
@@ -67,5 +73,21 @@ describe("savePost across projects", () => {
       { op: "open:ws-2" },
       { op: "update", row: expect.objectContaining({ title: "Dark mode", status: "draft" }) },
     ]);
+  });
+
+  // Tags only, never the title or body.
+  test("creating a published post queues post_created and post_published", async () => {
+    // The first project publishes on Free.
+    await expect(savePost({ workspaceId: "ws-1" }, { values: {} as never }, form("publish"))).rejects.toThrow("redirect:/app?done=published");
+    const tags = { category: "new", type: "shipped" };
+    expect(calls.at(-1)).toEqual({
+      op: "track",
+      row: {
+        events: [
+          { event: "post_created", properties: { status: "published", ...tags } },
+          { event: "post_published", properties: tags },
+        ],
+      },
+    });
   });
 });

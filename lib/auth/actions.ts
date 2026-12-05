@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { queueAnalytics } from "@/lib/analytics/server";
 import { getOrigin } from "@/lib/site";
 import { getAuth } from "./server";
 
@@ -52,5 +53,7 @@ export async function signInWithGoogle() {
 
 export async function signOut() {
   await getAuth().signOut();
+  // PostHog forgets the user in this browser on the next page (#97).
+  await queueAnalytics({ events: [], reset: true });
   redirect("/");
 }

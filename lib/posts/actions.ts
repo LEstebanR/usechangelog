@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { posts } from "@/db/schema";
+import { trackAfterRedirect } from "@/lib/analytics/server";
 import { canPublish } from "@/lib/billing/status";
 import { redirectWithNotice } from "@/lib/notice";
 import { openProject, requireOwnWorkspace } from "@/lib/workspace/server";
@@ -53,10 +54,16 @@ export async function savePost(
   const touchesPublic = next.status === "published" || existing?.status === "published";
   const revalidate = () => revalidatePath("/app", touchesPublic ? "layout" : "page");
 
+  // PostHog (#97): sent by the browser on /app. Tags only, never the post's text.
+  const tags = { category: fields.category, type: fields.type };
+  const published = next.status === "published" && existing?.status !== "published";
+  const publishedEvent = published ? [{ event: "post_published" as const, properties: tags }] : [];
+
   const db = getDb();
   if (!existing) {
     await db.insert(posts).values({ workspaceId: workspace.id, ...fields, ...next });
     revalidate();
+    await trackAfterRedirect({ event: "post_created", properties: { status: next.status, ...tags } }, ...publishedEvent);
     redirectWithNotice(next.status === "published" ? "published" : "drafted");
   }
 
@@ -66,7 +73,10 @@ export async function savePost(
     .where(and(eq(posts.id, existing.id), eq(posts.workspaceId, workspace.id)));
   revalidate();
   // Publishing is done with the post: back to the list, like creating one.
-  if (intent === "publish") redirectWithNotice("published");
+  if (intent === "publish") {
+    await trackAfterRedirect(...publishedEvent);
+    redirectWithNotice("published");
+  }
   const notice = { publish: "Published.", unpublish: "Moved back to draft.", save: status === "published" ? "Changes saved." : "Draft saved." }[intent];
   return { values: { ...state.values, publishedOn: next.publishedOn ?? "" }, notice };
 }
