@@ -2,16 +2,18 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { flushPending, identify, track } from "@/lib/analytics/client";
+import { flushPending, identify, track, watchPending } from "@/lib/analytics/client";
 import type { AnalyticsEvent } from "@/lib/analytics/events";
 
-// In the shared document: after a Server Action redirects, the page it lands on sends the
-// events it queued. The path changes with every one of those redirects.
+// In the shared document: sends the events a Server Action queued. Right away when the path
+// changes (most actions redirect to another page), and from the cookie watcher for an action
+// that ends on the same route.
 export function PendingAnalytics() {
   const pathname = usePathname();
   useEffect(() => {
     flushPending();
   }, [pathname]);
+  useEffect(() => watchPending(), []);
   return null;
 }
 

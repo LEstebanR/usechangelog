@@ -14,6 +14,18 @@ const posthog = {
   _isIdentified: () => identified,
 };
 mock.module("posthog-js", () => ({ default: posthog }));
+// A Server Action's cookies(): its Set-Cookie lands in the fake browser's jar, URI-encoded like Next's.
+mock.module("next/headers", () => ({
+  cookies: async () => ({
+    get: (name: string) => {
+      const found = cookie.split("; ").find((c) => c.startsWith(`${name}=`));
+      return found ? { name, value: decodeURIComponent(found.slice(name.length + 1)) } : undefined;
+    },
+    set: (name: string, value: string) => {
+      cookie = `${name}=${encodeURIComponent(value)}`;
+    },
+  }),
+}));
 
 const env = { ...process.env };
 const globals = globalThis as unknown as { window?: unknown; document?: unknown };
@@ -148,5 +160,52 @@ describe("dropNoise", () => {
     const pageview = { uuid: "2", event: "$pageview", properties: {} };
     expect(dropNoise(extension)).toBeNull();
     expect(dropNoise(pageview)).toBe(pageview);
+  });
+});
+
+describe("watchPending", () => {
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  // The owner's case on #100: on /app, "New project" runs createWorkspace, which redirects back
+  // to /app. The path never changes, so only the watcher can send the queued event.
+  test("creating a project from /app without navigating still sends workspace_created", async () => {
+    await load();
+    const stop = client.watchPending(5);
+    const { trackAfterRedirect } = await import("./server");
+
+    await trackAfterRedirect({ event: "workspace_created", properties: { first: false } });
+    expect(cookie).toStartWith("uc_analytics=");
+    await sleep(30);
+    stop();
+
+    expect(cookie).toBe("");
+    expect(calls.slice(1)).toEqual([["capture", "workspace_created", { first: false }, undefined]]);
+  });
+
+  test("a second action on the same route is sent too, once each", async () => {
+    await load();
+    const stop = client.watchPending(5);
+    const { trackAfterRedirect } = await import("./server");
+
+    await trackAfterRedirect({ event: "workspace_created", properties: { first: true } });
+    await sleep(30);
+    await trackAfterRedirect({ event: "workspace_created", properties: { first: false } });
+    await sleep(30);
+    stop();
+
+    expect(calls.slice(1)).toEqual([
+      ["capture", "workspace_created", { first: true }, undefined],
+      ["capture", "workspace_created", { first: false }, undefined],
+    ]);
+  });
+
+  test("on a preview it doesn't even start", async () => {
+    process.env.NEXT_PUBLIC_VERCEL_ENV = "preview";
+    await load();
+    const stop = client.watchPending(5);
+    cookie = "uc_analytics=x";
+    await sleep(20);
+    stop();
+    expect(cookie).toBe("uc_analytics=x");
   });
 });

@@ -94,3 +94,21 @@ export function flushPending() {
   });
   for (const event of pending.events) track(event);
 }
+
+// A Server Action that stays on the same route (or redirects to the one it was posted from,
+// like creating a project from /app) changes no path, so nothing in React says it finished.
+// Its Set-Cookie still reaches the browser: watch the cookie itself. The Cookie Store API
+// reports it right away where it exists; a cheap check every second covers every browser.
+export function watchPending(intervalMs = 1000): () => void {
+  if (!analyticsConfig() || typeof document === "undefined") return () => {};
+  const check = () => {
+    if (document.cookie.includes(`${PENDING_COOKIE}=`)) flushPending();
+  };
+  const timer = setInterval(check, intervalMs);
+  const store = (globalThis as { cookieStore?: EventTarget }).cookieStore;
+  store?.addEventListener?.("change", check);
+  return () => {
+    clearInterval(timer);
+    store?.removeEventListener?.("change", check);
+  };
+}
