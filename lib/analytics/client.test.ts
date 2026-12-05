@@ -89,12 +89,22 @@ describe("initAnalytics", () => {
     });
   });
 
-  test("keeps nothing in a public changelog reader's browser", async () => {
+  // Only public_changelog_viewed leaves a reader's page: no page views, leaves or errors.
+  test("keeps nothing in a public changelog reader's browser and sends nothing automatic", async () => {
     persistence = "memory";
     fakeBrowser();
     await load();
     await flush();
-    expect((calls[0][2] as Record<string, unknown>).persistence).toBe("memory");
+    expect(calls[0][2]).toMatchObject({
+      persistence: "memory",
+      capture_pageview: false,
+      capture_pageleave: false,
+      capture_exceptions: false,
+      capture_performance: false,
+      capture_heatmaps: false,
+      capture_dead_clicks: false,
+      autocapture: false,
+    });
   });
 
   test("on a preview it never loads, and tracking does nothing", async () => {
@@ -120,21 +130,41 @@ describe("flushPending", () => {
     expect(cookie).toBe("");
     expect(calls.slice(1)).toEqual([["reset"], ["capture", "workspace_created", { first: true }, undefined]]);
   });
+
+  // The queue belongs to the app tab that set it; a public changelog open in another tab
+  // shares the cookie and must leave it alone.
+  test("a public changelog tab never takes the app's queue", async () => {
+    persistence = "memory";
+    fakeBrowser();
+    await load();
+    const { pendingSetCookie } = await import("./events");
+    document.cookie = pendingSetCookie({ events: [{ event: "workspace_created", properties: { first: true } }] });
+    const queued = cookie;
+
+    client.flushPending();
+    const stop = client.watchPending(5);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    stop();
+
+    expect(cookie).toBe(queued);
+    expect(calls.slice(1)).toEqual([]);
+  });
 });
 
 describe("identify", () => {
-  test("identifies an anonymous visitor with id and email", async () => {
+  // By id only: the email never reaches PostHog.
+  test("identifies an anonymous visitor by id only", async () => {
     const client = await load();
-    client.identify("user-1", "a@example.com");
+    client.identify("user-1");
     await flush();
-    expect(calls.slice(1)).toEqual([["identify", "user-1", { email: "a@example.com" }]]);
+    expect(calls.slice(1)).toEqual([["identify", "user-1"]]);
   });
 
   test("does nothing when it's already that user", async () => {
     distinctId = "user-1";
     identified = true;
     const client = await load();
-    client.identify("user-1", "a@example.com");
+    client.identify("user-1");
     await flush();
     expect(calls.slice(1)).toEqual([]);
   });
@@ -143,9 +173,9 @@ describe("identify", () => {
     distinctId = "user-1";
     identified = true;
     const client = await load();
-    client.identify("user-2", "b@example.com");
+    client.identify("user-2");
     await flush();
-    expect(calls.slice(1)).toEqual([["reset"], ["identify", "user-2", { email: "b@example.com" }]]);
+    expect(calls.slice(1)).toEqual([["reset"], ["identify", "user-2"]]);
   });
 });
 
@@ -207,5 +237,18 @@ describe("watchPending", () => {
     await sleep(20);
     stop();
     expect(cookie).toBe("uc_analytics=x");
+  });
+});
+
+describe("trackView", () => {
+  // Polar's return to /app/billing?checkout=success counts once: a reload finds the plain URL.
+  test("sends the event, then drops the query from the address", async () => {
+    const replaced: unknown[][] = [];
+    (globals.window as { history?: unknown }).history = { replaceState: (...args: unknown[]) => replaced.push(args) };
+    await load();
+    client.trackView({ event: "subscription_started", properties: {} }, "/app/billing");
+    await flush();
+    expect(calls.slice(1)).toEqual([["capture", "subscription_started", {}, undefined]]);
+    expect(replaced).toEqual([[null, "", "/app/billing"]]);
   });
 });

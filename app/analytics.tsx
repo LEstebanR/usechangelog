@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { flushPending, identify, track, watchPending } from "@/lib/analytics/client";
+import { flushPending, identify, trackView, watchPending } from "@/lib/analytics/client";
 import type { AnalyticsEvent } from "@/lib/analytics/events";
 
 // In the shared document: sends the events a Server Action queued. Right away when the path
@@ -18,18 +18,18 @@ export function PendingAnalytics() {
 }
 
 // In the /app layout, so a session started before PostHog existed is identified too.
-export function IdentifyUser({ id, email }: { id: string; email: string }) {
+export function IdentifyUser({ id }: { id: string }) {
   useEffect(() => {
-    identify(id, email);
-  }, [id, email]);
+    identify(id);
+  }, [id]);
   return null;
 }
 
 // Sends one event when a page shows (a public changelog, the return from the checkout).
-export function TrackView({ event }: { event: AnalyticsEvent }) {
+export function TrackView({ event, replaceUrl }: { event: AnalyticsEvent; replaceUrl?: string }) {
   const key = JSON.stringify(event);
   useEffect(() => {
-    track(JSON.parse(key) as AnalyticsEvent);
-  }, [key]);
+    trackView(JSON.parse(key) as AnalyticsEvent, replaceUrl);
+  }, [key, replaceUrl]);
   return null;
 }

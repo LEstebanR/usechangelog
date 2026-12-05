@@ -35,7 +35,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   return (
     <div className="min-h-dvh bg-wash">
       <EnterSubmits />
-      <IdentifyUser id={user.id} email={user.email} />
+      <IdentifyUser id={user.id} />
       <SiteHeader home="/app" compact>
         {/* min-w-0: on a narrow phone the picker and the preview shrink and truncate, so the
             header never scrolls sideways. Sign out keeps its size. */}

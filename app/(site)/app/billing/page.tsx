@@ -41,8 +41,11 @@ export default async function BillingPage({ searchParams }: PageProps<"/app/bill
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-8">
       <h1 className="font-display text-3xl font-medium tracking-tight">Billing</h1>
-      {/* Polar sends the browser here after a paid checkout (#97). A reload sends it again. */}
-      {backFromCheckout && <TrackView event={{ event: "subscription_started", properties: {} }} />}
+      {/* Polar sends the browser here after a paid checkout (#97). The query is dropped once it's
+          sent, so a reload doesn't count it again; the page keeps showing what it rendered. */}
+      {backFromCheckout && (
+        <TrackView event={{ event: "subscription_started", properties: {} }} replaceUrl="/app/billing" />
+      )}
 
       {/* The account's plan and which of its projects it publishes: the oldest ones (#65). */}
       <section className="border border-hairline bg-canvas p-8">

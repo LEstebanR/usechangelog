@@ -63,9 +63,10 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>PostHog</strong>: product analytics and error reports. It records the pages you visit on our site
-          and in the app, the errors your browser hits, and a few actions in the app, like creating a project or
-          publishing a post, by their kind only: never the text of your posts or messages. In the app it knows your
-          account id and email.
+          and in the app (their address, the page you came from and your browser), the errors your browser hits, and
+          a few actions in the app, like creating a project or publishing a post, by their kind only: never the text
+          of your posts or messages. In the app it knows your account id, never your email. It&apos;s set to discard
+          IP addresses.
         </li>
         <li>
           <strong>Polar</strong>: payments, as our merchant of record. Polar runs the checkout, invoices and taxes,
@@ -78,9 +79,10 @@ export default function PrivacyPage() {
 
       <h2>The people who read your changelog</h2>
       <p>
-        Your public page and the widget don&apos;t set cookies and don&apos;t track their readers. Visits to your
-        public page are counted anonymously by Vercel Web Analytics and PostHog, without storing anything in the
-        reader&apos;s browser; the widget isn&apos;t counted at all.
+        Your public page and the widget don&apos;t set cookies, store nothing in the reader&apos;s browser and
+        don&apos;t follow readers from one visit to the next. Vercel Web Analytics counts visits to your public page
+        without identifying anyone. PostHog receives one event per visit, with the page&apos;s address, the page the
+        reader came from and their browser, and discards their IP address. The widget isn&apos;t counted at all.
       </p>
 
       <h2>Cookies</h2>
@@ -95,7 +97,8 @@ export default function PrivacyPage() {
         Delete it yourself in Settings → Delete account. That deletes your account, your projects and their posts
         right away, and cancels your subscription without a refund. If you can&apos;t sign in, email <LegalMail /> from
         your account&apos;s address and we&apos;ll do it. Polar keeps its own records of your payments, as the law
-        requires.
+        requires. PostHog keeps your account id and the usage events tied to it (the pages and actions described
+        above, never your email or your posts) until you ask us to delete them at <LegalMail />.
       </p>
 
       <h2>Changes</h2>

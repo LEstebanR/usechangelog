@@ -13,26 +13,46 @@ import {
 // local dev and every other visitor's bundle stay as they were.
 let loading: Promise<PostHog | null> = Promise.resolve(null);
 
+// A public changelog's readers aren't our users (see the privacy page). The changelog's root
+// layout marks its <html> for this.
+function isReaderPage() {
+  return document.documentElement.dataset.analyticsPersistence === "memory";
+}
+
+// On a reader's page: nothing stored in their browser, and only public_changelog_viewed is sent
+// (no page views, page leaves, errors or other automatic events).
+const READER_CONFIG = {
+  persistence: "memory",
+  capture_pageview: false,
+  capture_pageleave: false,
+  capture_exceptions: false,
+  capture_performance: false,
+  capture_heatmaps: false,
+  capture_dead_clicks: false,
+} as const;
+
+const APP_CONFIG = {
+  persistence: "localStorage",
+  // App Router navigations change the URL without a page load.
+  capture_pageview: "history_change",
+  capture_pageleave: true,
+  capture_exceptions: true,
+} as const;
+
 export function initAnalytics() {
   const config = analyticsConfig();
   loading = Promise.resolve(null);
   if (!config || typeof window === "undefined") return;
-  // A public changelog's readers aren't our users: nothing is stored in their browser (see the
-  // privacy page). The changelog's root layout marks its <html> for this.
-  const memory = document.documentElement.dataset.analyticsPersistence === "memory";
+  const reader = isReaderPage();
   loading = import("posthog-js")
     .then(({ default: posthog }) => {
       posthog.init(config.key, {
         api_host: config.host,
         person_profiles: "identified_only",
-        // App Router navigations change the URL without a page load.
-        capture_pageview: "history_change",
-        capture_pageleave: true,
-        capture_exceptions: true,
         // Only the events listed in lib/analytics/events.ts, never the text of what was clicked.
         autocapture: false,
         disable_session_recording: true,
-        persistence: memory ? "memory" : "localStorage",
+        ...(reader ? READER_CONFIG : APP_CONFIG),
         before_send: dropNoise,
       });
       return posthog;
@@ -64,19 +84,27 @@ export function track(event: AnalyticsEvent, options?: { beacon?: boolean }) {
   );
 }
 
-// Called on every /app page. A different user on the same browser starts from a fresh id,
-// so two accounts never merge into one person.
-export function identify(userId: string, email: string) {
+// A page's own event (TrackView). `replaceUrl` then swaps the address without re-rendering the
+// page (Next syncs replaceState with its router), so a reload doesn't send it again.
+export function trackView(event: AnalyticsEvent, replaceUrl?: string) {
+  track(event);
+  if (replaceUrl && typeof window !== "undefined") window.history.replaceState(null, "", replaceUrl);
+}
+
+// Called on every /app page, by id only: PostHog never gets the email. A different user on the
+// same browser starts from a fresh id, so two accounts never merge into one person.
+export function identify(userId: string) {
   withPostHog((posthog) => {
     if (posthog.get_distinct_id() === userId) return;
     if (posthog._isIdentified()) posthog.reset();
-    posthog.identify(userId, { email });
+    posthog.identify(userId);
   });
 }
 
 // Sends what a Server Action left in the pending cookie (lib/analytics/server.ts), once.
+// Never from a public changelog tab: the queue belongs to the app tab that set it.
 export function flushPending() {
-  if (typeof document === "undefined") return;
+  if (typeof document === "undefined" || isReaderPage()) return;
   const raw = document.cookie
     .split("; ")
     .find((c) => c.startsWith(`${PENDING_COOKIE}=`))
@@ -100,7 +128,7 @@ export function flushPending() {
 // Its Set-Cookie still reaches the browser: watch the cookie itself. The Cookie Store API
 // reports it right away where it exists; a cheap check every second covers every browser.
 export function watchPending(intervalMs = 1000): () => void {
-  if (!analyticsConfig() || typeof document === "undefined") return () => {};
+  if (!analyticsConfig() || typeof document === "undefined" || isReaderPage()) return () => {};
   const check = () => {
     if (document.cookie.includes(`${PENDING_COOKIE}=`)) flushPending();
   };
