@@ -55,10 +55,13 @@ test("a # comment inside a code fence stays in the body", () => {
 describe("githubWorkflow (#86)", () => {
   const workflow = githubWorkflow("https://www.usechangelog.com");
 
-  test("runs only for pull requests merged into the default branch, with no token permissions", () => {
-    expect(workflow).toContain("pull_request_target:\n    types: [closed]");
-    expect(workflow).toContain("if: github.event.pull_request.merged && github.event.pull_request.base.ref == github.event.repository.default_branch");
-    expect(workflow).toContain("permissions: {}");
+  // GitHub blocks pull_request_target by default in public repositories since December 2026:
+  // those runs end in startup_failure without a single job (#101).
+  test("runs on pushes to the default branch, with a read-only token and no pull_request_target", () => {
+    expect(workflow).toContain("push:\n    branches: [main, master]");
+    expect(workflow).toContain("if: github.ref_name == github.event.repository.default_branch");
+    expect(workflow).toContain("permissions:\n  contents: read\n  pull-requests: read\n\njobs:");
+    expect(workflow).not.toContain("pull_request_target");
     expect(workflow).not.toContain("actions/checkout");
   });
 
@@ -71,9 +74,12 @@ describe("githubWorkflow (#86)", () => {
     expect(workflow).not.toMatch(/console\.log\([^)]*(process\.env|entry\.(title|body)|JSON\.stringify)/);
   });
 
-  test("reads the pull request from the event file, never interpolated into the script", () => {
+  test("reads the push from the event file and nothing is interpolated into the script", () => {
     expect(workflow).toContain("process.env.GITHUB_EVENT_PATH");
-    expect(workflow.match(/\$\{\{/g)?.length).toBe(1);
+    expect(workflow).toContain("GITHUB_TOKEN: ${{ github.token }}");
+    // Only the two env values: the token and the key.
+    expect(workflow.match(/\$\{\{/g)?.length).toBe(2);
+    expect(workflow.split("node <<'SCRIPT'")[1]).not.toContain("${{");
   });
 
   test("the copies in examples/ match what settings hands out", () => {
@@ -87,5 +93,99 @@ describe("githubWorkflow (#86)", () => {
     // Before Checklist, so that heading ends it and the attribution line at the bottom of our
     // PR descriptions is never sent.
     expect(readFileSync(".github/pull_request_template.md", "utf8")).toContain(`${PR_TEMPLATE_SECTION}\n## Checklist`);
+  });
+});
+
+// Runs the workflow's own script with a fake event file, env and fetch.
+async function runWorkflow({ event, pulls, postStatus = 201 }: { event: object; pulls: (() => Response)[]; postStatus?: number }) {
+  const script = githubWorkflow("https://uc.test")
+    .split("node <<'SCRIPT'\n")[1]
+    .split("\n          SCRIPT")[0]
+    .replace(/^ {10}/gm, "")
+    .replace("(async () => {", "return (async () => {");
+  const calls: { url: string; init: RequestInit }[] = [];
+  const logs: string[] = [];
+  const fakeProcess = {
+    exitCode: undefined as number | undefined,
+    env: {
+      GITHUB_EVENT_PATH: "event.json",
+      GITHUB_API_URL: "https://api.github.test",
+      GITHUB_REPOSITORY: "acme/web",
+      GITHUB_TOKEN: "ghs_token",
+      USECHANGELOG_API_KEY: "uc_key",
+      USECHANGELOG_URL: "https://uc.test/api/v1/posts",
+    },
+  };
+  const fakeRequire = () => ({ readFileSync: () => JSON.stringify(event) });
+  const fakeFetch = async (url: string, init: RequestInit = {}) => {
+    calls.push({ url, init });
+    if (url.startsWith("https://api.github.test")) return (pulls.shift() ?? (() => Response.json([])))();
+    return Response.json({ created: true }, { status: postStatus });
+  };
+  const run = new Function("require", "process", "fetch", "setTimeout", "console", script);
+  await run(fakeRequire, fakeProcess, fakeFetch, (resolve: () => void) => resolve(), { log: (line: string) => logs.push(line) });
+  return { calls, logs, exitCode: fakeProcess.exitCode };
+}
+
+describe("the workflow's script (#101)", () => {
+  const sha = "abc123";
+  const event = { after: sha, deleted: false, repository: { default_branch: "main" } };
+  const merged = (fields: object = {}) => ({
+    number: 42,
+    merged_at: "2026-12-06T00:00:00Z",
+    merge_commit_sha: sha,
+    base: { ref: "main" },
+    body: "## Changelog\nTitle: Dark mode\nCategory: new\n\nA darker theme.",
+    ...fields,
+  });
+
+  test("sends the entry of the pull request whose merge made the push", async () => {
+    const { calls, logs, exitCode } = await runWorkflow({ event, pulls: [() => Response.json([merged()])] });
+    expect(exitCode).toBeUndefined();
+    expect(calls[0].url).toBe(`https://api.github.test/repos/acme/web/commits/${sha}/pulls`);
+    expect((calls[0].init.headers as Record<string, string>).authorization).toBe("Bearer ghs_token");
+    expect(calls[1].url).toBe("https://uc.test/api/v1/posts");
+    expect(JSON.parse(String(calls[1].init.body))).toEqual({
+      title: "Dark mode",
+      body: "A darker theme.",
+      category: "new",
+      source: { repo: "acme/web", pr: 42 },
+    });
+    expect(logs).toEqual(["Draft created in UseChangelog."]);
+  });
+
+  test("waits for GitHub to link the commit to its pull request", async () => {
+    const { calls, exitCode } = await runWorkflow({ event, pulls: [() => Response.json([]), () => Response.json([merged()])] });
+    expect(exitCode).toBeUndefined();
+    expect(calls.map((call) => call.url.startsWith("https://uc.test"))).toEqual([false, false, true]);
+  });
+
+  test("a direct push, or a pull request this push didn't merge, is skipped", async () => {
+    const direct = await runWorkflow({ event, pulls: [] });
+    expect(direct.exitCode).toBeUndefined();
+    expect(direct.calls.every((call) => call.url.startsWith("https://api.github.test"))).toBe(true);
+    expect(direct.logs).toEqual(["No pull request was merged in this push: skipped."]);
+
+    const other = await runWorkflow({
+      event,
+      pulls: [merged({ merge_commit_sha: "other" }), merged({ merged_at: null }), merged({ base: { ref: "develop" } })].map(
+        (pull) => () => Response.json([pull]),
+      ),
+    });
+    expect(other.calls.some((call) => call.url.startsWith("https://uc.test"))).toBe(false);
+    expect(other.logs).toEqual(["No pull request was merged in this push: skipped."]);
+  });
+
+  test("a pull request without a changelog title is skipped", async () => {
+    const { calls, logs } = await runWorkflow({ event, pulls: [() => Response.json([merged({ body: "Internal." })])] });
+    expect(calls).toHaveLength(1);
+    expect(logs).toEqual(["No changelog title in this pull request: skipped."]);
+  });
+
+  test("GitHub refusing the lookup fails the job without sending anything", async () => {
+    const { calls, logs, exitCode } = await runWorkflow({ event, pulls: [() => new Response("{}", { status: 403 })] });
+    expect(exitCode).toBe(1);
+    expect(calls).toHaveLength(1);
+    expect(logs).toEqual(["::error::GitHub answered 403 when looking up the pull request."]);
   });
 });

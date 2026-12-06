@@ -85,7 +85,7 @@ Content-Type: application/json
 | `429` | `{ error: "rate_limited", message }`, `Retry-After` | Over 60 drafts in the last hour for the project |
 | `500` | `{ error: "internal", message }` | Anything unexpected; nothing internal is returned or logged |
 
-The GitHub Actions workflow and the pull request template section are in [`examples/github-actions/`](examples/github-actions/) (settings hands out the same text with the deployment's URL). The workflow runs on `pull_request_target` when a pull request is merged into the default branch, never checks out its code, reads the key from the `USECHANGELOG_API_KEY` secret, and sends only the "Changelog" section: pull requests with an empty title there are skipped.
+The GitHub Actions workflow and the pull request template section are in [`examples/github-actions/`](examples/github-actions/) (settings hands out the same text with the deployment's URL). The workflow runs on the `push` that merging a pull request makes to the default branch (`main` or `master`; another name goes in its `branches`), looks up that pull request with the job's read-only `GITHUB_TOKEN`, never checks out code, reads the key from the `USECHANGELOG_API_KEY` secret, and sends only the "Changelog" section: pull requests with an empty title there, and direct pushes, are skipped. It doesn't use `pull_request_target`, which GitHub blocks by default in public repositories since December 2026 (those runs end in `startup_failure` with no jobs, #101).
 
 ## Tech stack
 
