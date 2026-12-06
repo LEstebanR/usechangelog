@@ -55,12 +55,16 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // The pull request whose merge produced this push, or null for a direct push. GitHub links
 // the commit to its pull request a moment after the merge, so an empty answer is retried.
+// Null only when GitHub's last answer was fine: if it can't be reached, the job fails so it
+// can be re-run instead of skipping the draft.
 async function mergedPullRequest(sha, defaultBranch) {
   const url = process.env.GITHUB_API_URL + "/repos/" + process.env.GITHUB_REPOSITORY + "/commits/" + sha + "/pulls";
+  let answered = false;
   for (let attempt = 1; attempt <= 3; attempt++) {
     const response = await fetch(url, {
       headers: { accept: "application/vnd.github+json", authorization: "Bearer " + process.env.GITHUB_TOKEN },
     }).catch(() => null);
+    answered = Boolean(response && response.ok);
     if (response && response.ok) {
       const pulls = await response.json();
       const pr = pulls.find((pull) => pull.merged_at && pull.merge_commit_sha === sha && pull.base.ref === defaultBranch);
@@ -70,6 +74,7 @@ async function mergedPullRequest(sha, defaultBranch) {
     }
     if (attempt < 3) await wait(5000 * attempt);
   }
+  if (!answered) throw new Error("GitHub couldn't be reached to look up the pull request. Re-run this job to try again.");
   return null;
 }
 

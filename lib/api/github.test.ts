@@ -182,6 +182,19 @@ describe("the workflow's script (#101)", () => {
     expect(logs).toEqual(["No changelog title in this pull request: skipped."]);
   });
 
+  // A GitHub outage must not look like a direct push: the draft would be lost without a word.
+  test("GitHub failing on every attempt fails the job so it can be re-run", async () => {
+    const down = () => new Response("{}", { status: 503 });
+    const { calls, logs, exitCode } = await runWorkflow({ event, pulls: [down, down, down] });
+    expect(exitCode).toBe(1);
+    expect(calls).toHaveLength(3);
+    expect(logs).toEqual(["::error::GitHub couldn't be reached to look up the pull request. Re-run this job to try again."]);
+
+    const recovered = await runWorkflow({ event, pulls: [down, () => Response.json([merged()])] });
+    expect(recovered.exitCode).toBeUndefined();
+    expect(recovered.logs).toEqual(["Draft created in UseChangelog."]);
+  });
+
   test("GitHub refusing the lookup fails the job without sending anything", async () => {
     const { calls, logs, exitCode } = await runWorkflow({ event, pulls: [() => new Response("{}", { status: 403 })] });
     expect(exitCode).toBe(1);
