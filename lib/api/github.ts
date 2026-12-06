@@ -46,7 +46,7 @@ export const CHANGELOG_PARSER = String.raw`function changelogEntry(description) 
   return { title: fields.title, category, body: body.join("\n").trim() };
 }`;
 
-// Finds the pull request merged by the push and sends its entry, retrying twice when GitHub or
+// Finds the pull request merged by the push and sends its entry, retrying when GitHub or
 // UseChangelog can't be reached or fails. It never prints the keys or the pull request's text:
 // only the outcome and our own error messages.
 const SEND = String.raw`const fs = require("node:fs");
@@ -54,13 +54,16 @@ const SEND = String.raw`const fs = require("node:fs");
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // The pull request whose merge produced this push, or null for a direct push. GitHub links
-// the commit to its pull request a moment after the merge, so an empty answer is retried.
-// Null only when GitHub's last answer was fine: if it can't be reached, the job fails so it
-// can be re-run instead of skipping the draft.
+// the commit to its pull request a moment after the merge, so an empty answer is retried for
+// about 50 seconds. Null only when GitHub's last answer was fine: if it can't be reached, the
+// job fails so it can be re-run instead of skipping the draft. Only the push's last commit is
+// looked up: a push carrying several merges at once (merged locally and pushed together) sends
+// only the last pull request's entry. Merging from GitHub makes one push per pull request.
 async function mergedPullRequest(sha, defaultBranch) {
   const url = process.env.GITHUB_API_URL + "/repos/" + process.env.GITHUB_REPOSITORY + "/commits/" + sha + "/pulls";
+  const delays = [5000, 15000, 30000];
   let answered = false;
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 0; attempt <= delays.length; attempt++) {
     const response = await fetch(url, {
       headers: { accept: "application/vnd.github+json", authorization: "Bearer " + process.env.GITHUB_TOKEN },
     }).catch(() => null);
@@ -72,7 +75,7 @@ async function mergedPullRequest(sha, defaultBranch) {
     } else if (response && response.status < 500) {
       throw new Error("GitHub answered " + response.status + " when looking up the pull request.");
     }
-    if (attempt < 3) await wait(5000 * attempt);
+    if (attempt < delays.length) await wait(delays[attempt]);
   }
   if (!answered) throw new Error("GitHub couldn't be reached to look up the pull request. Re-run this job to try again.");
   return null;

@@ -105,6 +105,7 @@ async function runWorkflow({ event, pulls, postStatus = 201 }: { event: object; 
     .replace("(async () => {", "return (async () => {");
   const calls: { url: string; init: RequestInit }[] = [];
   const logs: string[] = [];
+  const waits: number[] = [];
   const fakeProcess = {
     exitCode: undefined as number | undefined,
     env: {
@@ -123,8 +124,11 @@ async function runWorkflow({ event, pulls, postStatus = 201 }: { event: object; 
     return Response.json({ created: true }, { status: postStatus });
   };
   const run = new Function("require", "process", "fetch", "setTimeout", "console", script);
-  await run(fakeRequire, fakeProcess, fakeFetch, (resolve: () => void) => resolve(), { log: (line: string) => logs.push(line) });
-  return { calls, logs, exitCode: fakeProcess.exitCode };
+  await run(fakeRequire, fakeProcess, fakeFetch, (resolve: () => void, ms: number) => {
+    waits.push(ms);
+    resolve();
+  }, { log: (line: string) => logs.push(line) });
+  return { calls, logs, waits, exitCode: fakeProcess.exitCode };
 }
 
 describe("the workflow's script (#101)", () => {
@@ -160,6 +164,19 @@ describe("the workflow's script (#101)", () => {
     expect(calls.map((call) => call.url.startsWith("https://uc.test"))).toEqual([false, false, true]);
   });
 
+  // The link can take a while: about 50 seconds of retries, well within the job's 5 minutes.
+  test("keeps waiting for the link with a growing backoff", async () => {
+    const empty = () => Response.json([]);
+    const late = await runWorkflow({ event, pulls: [empty, empty, empty, () => Response.json([merged()])] });
+    expect(late.exitCode).toBeUndefined();
+    expect(late.waits).toEqual([5000, 15000, 30000]);
+    expect(late.logs).toEqual(["Draft created in UseChangelog."]);
+
+    const never = await runWorkflow({ event, pulls: [] });
+    expect(never.calls).toHaveLength(4);
+    expect(never.waits).toEqual([5000, 15000, 30000]);
+  });
+
   test("a direct push, or a pull request this push didn't merge, is skipped", async () => {
     const direct = await runWorkflow({ event, pulls: [] });
     expect(direct.exitCode).toBeUndefined();
@@ -185,9 +202,9 @@ describe("the workflow's script (#101)", () => {
   // A GitHub outage must not look like a direct push: the draft would be lost without a word.
   test("GitHub failing on every attempt fails the job so it can be re-run", async () => {
     const down = () => new Response("{}", { status: 503 });
-    const { calls, logs, exitCode } = await runWorkflow({ event, pulls: [down, down, down] });
+    const { calls, logs, exitCode } = await runWorkflow({ event, pulls: [down, down, down, down] });
     expect(exitCode).toBe(1);
-    expect(calls).toHaveLength(3);
+    expect(calls).toHaveLength(4);
     expect(logs).toEqual(["::error::GitHub couldn't be reached to look up the pull request. Re-run this job to try again."]);
 
     const recovered = await runWorkflow({ event, pulls: [down, () => Response.json([merged()])] });
