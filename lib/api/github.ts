@@ -46,17 +46,56 @@ export const CHANGELOG_PARSER = String.raw`function changelogEntry(description) 
   return { title: fields.title, category, body: body.join("\n").trim() };
 }`;
 
-// Sends the entry, retrying twice when UseChangelog can't be reached or fails. It never
-// prints the key or the pull request's text: only the outcome and our own error messages.
+// Finds the pull request merged by the push and sends its entry, retrying when GitHub or
+// UseChangelog can't be reached or fails. It never prints the keys or the pull request's text:
+// only the outcome and our own error messages.
 const SEND = String.raw`const fs = require("node:fs");
 
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// The pull request whose merge produced this push, or null for a direct push. GitHub links
+// the commit to its pull request a moment after the merge, so an empty answer is retried for
+// about 50 seconds. Null only when GitHub's last answer was fine: if it can't be reached, the
+// job fails so it can be re-run instead of skipping the draft. Only the push's last commit is
+// looked up: a push carrying several merges at once (merged locally and pushed together) sends
+// only the last pull request's entry. Merging from GitHub makes one push per pull request.
+async function mergedPullRequest(sha, defaultBranch) {
+  const url = process.env.GITHUB_API_URL + "/repos/" + process.env.GITHUB_REPOSITORY + "/commits/" + sha + "/pulls";
+  const delays = [5000, 15000, 30000];
+  let answered = false;
+  for (let attempt = 0; attempt <= delays.length; attempt++) {
+    const response = await fetch(url, {
+      headers: { accept: "application/vnd.github+json", authorization: "Bearer " + process.env.GITHUB_TOKEN },
+    }).catch(() => null);
+    answered = Boolean(response && response.ok);
+    if (response && response.ok) {
+      const pulls = await response.json();
+      const pr = pulls.find((pull) => pull.merged_at && pull.merge_commit_sha === sha && pull.base.ref === defaultBranch);
+      if (pr) return pr;
+    } else if (response && response.status < 500) {
+      throw new Error("GitHub answered " + response.status + " when looking up the pull request.");
+    }
+    if (attempt < delays.length) await wait(delays[attempt]);
+  }
+  if (!answered) throw new Error("GitHub couldn't be reached to look up the pull request. Re-run this job to try again.");
+  return null;
+}
+
 (async () => {
-  const pr = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")).pull_request;
-  const entry = changelogEntry(pr.body);
   const fail = (message) => {
     console.log("::error::" + message);
     process.exitCode = 1;
   };
+  const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+  if (event.deleted) return console.log("Branch deleted: skipped.");
+  let pr;
+  try {
+    pr = await mergedPullRequest(event.after, event.repository.default_branch);
+  } catch (error) {
+    return fail(error.message);
+  }
+  if (!pr) return console.log("No pull request was merged in this push: skipped.");
+  const entry = changelogEntry(pr.body);
   if (!entry) return console.log("No changelog title in this pull request: skipped.");
   if (entry.error) return fail(entry.error);
   if (!process.env.USECHANGELOG_API_KEY) return fail("Add the USECHANGELOG_API_KEY secret to this repository.");
@@ -81,7 +120,7 @@ const SEND = String.raw`const fs = require("node:fs");
       const fields = Object.values(result.fields || {}).join(" ");
       return fail("UseChangelog answered " + response.status + ": " + (result.message || "no message") + (fields ? " " + fields : ""));
     }
-    if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 5000 * attempt));
+    if (attempt < 3) await wait(5000 * attempt);
   }
   fail("UseChangelog couldn't be reached. Re-run this job to try again.");
 })();`;
@@ -100,21 +139,25 @@ export function githubWorkflow(origin: string) {
 name: UseChangelog
 
 on:
-  # Runs this file as it is on your default branch and never checks out the pull request's
-  # code, so pull requests from forks work too without running their code.
-  pull_request_target:
-    types: [closed]
+  # Runs on the merge commit pushed to your default branch and reads the merged pull request
+  # from GitHub's API. It never checks out code, so pull requests from forks work too.
+  # If your default branch has another name, put it here.
+  push:
+    branches: [main, master]
 
-permissions: {}
+permissions:
+  contents: read
+  pull-requests: read
 
 jobs:
   draft:
-    if: github.event.pull_request.merged && github.event.pull_request.base.ref == github.event.repository.default_branch
+    if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Send the changelog entry as a draft
         env:
+          GITHUB_TOKEN: \${{ github.token }}
           USECHANGELOG_API_KEY: \${{ secrets.USECHANGELOG_API_KEY }}
           USECHANGELOG_URL: ${origin}/api/v1/posts
         run: |
