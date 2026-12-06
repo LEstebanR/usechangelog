@@ -79,6 +79,7 @@ describe("initAnalytics", () => {
     expect(key).toBe("phc_test");
     expect(config).toMatchObject({
       api_host: "https://us.i.posthog.com",
+      ui_host: "https://us.posthog.com",
       person_profiles: "identified_only",
       capture_pageview: "history_change",
       capture_pageleave: true,
@@ -87,6 +88,22 @@ describe("initAnalytics", () => {
       persistence: "localStorage",
       before_send: client.dropNoise,
     });
+  });
+
+  // Behind the managed proxy (#102) events go to our subdomain, and the toolbar's links still
+  // point at PostHog, on readers' pages too.
+  test("sends events through the proxy host and keeps PostHog's app as ui_host", async () => {
+    process.env.NEXT_PUBLIC_POSTHOG_HOST = "https://e.usechangelog.com";
+    await load();
+    await flush();
+    expect(calls[0][2]).toMatchObject({ api_host: "https://e.usechangelog.com", ui_host: "https://us.posthog.com" });
+
+    calls.length = 0;
+    persistence = "memory";
+    fakeBrowser();
+    await load();
+    await flush();
+    expect(calls[0][2]).toMatchObject({ api_host: "https://e.usechangelog.com", ui_host: "https://us.posthog.com" });
   });
 
   // Only public_changelog_viewed leaves a reader's page: no page views, leaves or errors.

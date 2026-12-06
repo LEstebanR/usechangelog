@@ -31,6 +31,11 @@ const READER_CONFIG = {
   capture_dead_clicks: false,
 } as const;
 
+// PostHog's own app, for the links the toolbar builds. Events go to config.host, which on
+// Production is our managed proxy (e.usechangelog.com, #102); without ui_host those links
+// would point at the proxy. A change of PostHog region changes it too.
+export const POSTHOG_UI_HOST = "https://us.posthog.com";
+
 const APP_CONFIG = {
   persistence: "localStorage",
   // App Router navigations change the URL without a page load.
@@ -48,6 +53,7 @@ export function initAnalytics() {
     .then(({ default: posthog }) => {
       posthog.init(config.key, {
         api_host: config.host,
+        ui_host: POSTHOG_UI_HOST,
         person_profiles: "identified_only",
         // Only the events listed in lib/analytics/events.ts, never the text of what was clicked.
         autocapture: false,

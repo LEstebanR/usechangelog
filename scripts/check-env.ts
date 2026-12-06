@@ -31,7 +31,7 @@ if (isProduction) checks.push(["RESEND_API_KEY", /^re_\S+$/, "a Resend API key (
 if (isProduction && (process.env.NEXT_PUBLIC_POSTHOG_KEY || process.env.NEXT_PUBLIC_POSTHOG_HOST)) {
   checks.push(
     ["NEXT_PUBLIC_POSTHOG_KEY", /^phc_\S+$/, "the PostHog project API key (phc_…)"],
-    ["NEXT_PUBLIC_POSTHOG_HOST", /^https:\/\/[^/\s]+\/?$/, "the PostHog ingest host, like https://us.i.posthog.com"],
+    ["NEXT_PUBLIC_POSTHOG_HOST", /^https:\/\/[^/\s]+\/?$/, "the PostHog ingest host, like https://e.usechangelog.com (our proxy) or https://us.i.posthog.com"],
   );
 }
 
