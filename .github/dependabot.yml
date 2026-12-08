@@ -1,0 +1,19 @@
+version: 2
+updates:
+  # The npm registry packages, through the "bun" ecosystem: it updates package.json and bun.lock
+  # together (the "npm" ecosystem only knows package-lock.json and yarn/pnpm lockfiles).
+  - package-ecosystem: "bun"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        # Neon Auth arrives in its own PR: package.json overrides better-auth and zod past its exact
+        # pins, and each bump needs those overrides checked by hand.
+        exclude-patterns: ["@neondatabase/auth", "@neondatabase/auth-ui"]
+        update-types: ["minor", "patch"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
