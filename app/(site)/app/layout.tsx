@@ -5,7 +5,8 @@ import { isAdmin } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/server";
 import { renderMarkdown } from "@/lib/markdown";
 import { countPublishedPosts, listPublishedPosts } from "@/lib/posts/server";
-import { publicUrl } from "@/lib/site";
+import { poweredByUrl } from "@/lib/changelog/powered-by";
+import { publicUrl, siteUrl } from "@/lib/site";
 import { getCurrentWorkspace, listWorkspaces } from "@/lib/workspace/server";
 import { IdentifyUser } from "../../analytics";
 import { EnterSubmits } from "../enter-submits";
@@ -49,6 +50,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
               enabled={workspace.widgetEnabled}
               total={total}
               allUpdatesUrl={url}
+              poweredByUrl={poweredByUrl(siteUrl(), "widget", workspace.slug)}
               posts={posts.map(({ body, ...p }) => ({ ...p, html: renderMarkdown(body), publishedOn: p.publishedOn ?? "" }))}
             />
           )}

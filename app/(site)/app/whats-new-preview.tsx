@@ -17,7 +17,7 @@ const pill = {
 
 // A header button named after the workspace slug that opens the "What's new" panel
 // exactly as your users will see it: published posts only, in the workspace's widget language.
-export function WhatsNewPreview({ slug, name, lang, enabled, total, allUpdatesUrl, posts }: {
+export function WhatsNewPreview({ slug, name, lang, enabled, total, allUpdatesUrl, poweredByUrl, posts }: {
   slug: string;
   name: string;
   lang: WidgetLang;
@@ -26,6 +26,7 @@ export function WhatsNewPreview({ slug, name, lang, enabled, total, allUpdatesUr
   // All published posts; the panel lists the latest 10, like the widget.
   total: number;
   allUpdatesUrl: string;
+  poweredByUrl: string;
   posts: Post[];
 }) {
   const [open, setOpen] = useState(false);
@@ -114,6 +115,17 @@ export function WhatsNewPreview({ slug, name, lang, enabled, total, allUpdatesUr
               className="block bg-wash px-4 py-2.5 text-center text-sm font-medium text-ink transition-colors hover:bg-blue hover:text-canvas"
             >
               {t.all} →
+            </a>
+            <a
+              href={poweredByUrl}
+              target="_blank"
+              rel="noopener"
+              className="mt-2 block text-center text-xs text-graphite hover:text-ink"
+            >
+              {t.poweredBy}{" "}
+              <b translate="no" className="font-semibold text-ink">
+                UseChangelog
+              </b>
             </a>
           </div>
         </div>

@@ -4,6 +4,7 @@ import { cache } from "react";
 import { canPublish, isIndexable } from "@/lib/billing/status";
 import { PAGE_COPY } from "@/lib/changelog/copy";
 import { ogCard, ogVersion } from "@/lib/changelog/og";
+import { poweredByUrl } from "@/lib/changelog/powered-by";
 import { formatDay } from "@/lib/posts/form";
 import { listPublishedPosts } from "@/lib/posts/server";
 import { changelogJsonLd } from "@/lib/seo/json-ld";
@@ -110,7 +111,11 @@ export default async function PublicChangelog({ params }: PageProps<"/[slug]">) 
         )}
       </main>
 
-      <SiteFooter prefix={copy.poweredBy} legalLinks={false} />
+      <SiteFooter
+        prefix={copy.poweredBy}
+        href={poweredByUrl("", "public_changelog", slug)}
+        legalLinks={false}
+      />
     </div>
   );
 }

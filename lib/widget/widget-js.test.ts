@@ -3,8 +3,9 @@ import { WIDGET_COPY } from "./copy";
 
 // public/widget.js hands its pure helpers to tests when there's no document.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { esc, day, section } = require("../../public/widget.js") as {
+const { esc, day, section, poweredBy } = require("../../public/widget.js") as {
   esc: (s: string) => string;
+  poweredBy: (data: { poweredByUrl?: string; copy: { poweredBy?: string } }) => string;
   day: (d: string, locale: string) => string;
   section: (label: string, posts: unknown[], data: { lang: string; copy: (typeof WIDGET_COPY)["en"] }) => string;
 };
@@ -43,5 +44,14 @@ describe("widget.js", () => {
     const html = section("Latest", [{ ...post, type: "shipped", html: "" }], { lang: "en", copy: WIDGET_COPY.en });
     expect(html).not.toContain("tag coming");
     expect(html).not.toContain("class=body");
+  });
+
+  test("links Powered by UseChangelog with the payload's URL, in the widget's language (#113)", () => {
+    const url = "https://www.usechangelog.com/?utm_source=widget&utm_medium=powered_by&utm_campaign=acme";
+    expect(poweredBy({ poweredByUrl: url, copy: WIDGET_COPY.es })).toBe(
+      "<a class=powered target=_blank rel=noopener href='https://www.usechangelog.com/?utm_source=widget&amp;utm_medium=powered_by&amp;utm_campaign=acme'>" +
+        "Hecho con <b translate=no>UseChangelog</b></a>",
+    );
+    expect(poweredBy({ copy: WIDGET_COPY.en })).toBe("");
   });
 });
