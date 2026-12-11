@@ -96,8 +96,21 @@ export const pricingPage: MarketingEntry = {
   summary: "Free and Pro, what each one publishes, and how billing works.",
 };
 
+// For people leaving another changelog tool. Copy one to add /alternatives/<competitor>:
+// its entry here and a page that renders AlternativePage.
+export const autoChangelogAlternative: MarketingEntry = {
+  path: "/alternatives/autochangelog",
+  title: `AutoChangelog alternative — ${brand}`,
+  description:
+    "AutoChangelog shuts down on December 12, 2026. How to export your entries and keep a public changelog and widget with UseChangelog.",
+  heading: "AutoChangelog is shutting down. Here is how to move.",
+  crumb: "AutoChangelog alternative",
+  summary: "What happens on December 12, how to export your entries, and what moving them to UseChangelog takes today.",
+};
+
 export const useCasePages = [publicChangelog, releaseNotes, whatsNewWidget] as const;
 export const guidePages = [howToWrite, changelogVsReleaseNotes] as const;
+export const alternativePages = [autoChangelogAlternative] as const;
 
 export const marketingPages: readonly MarketingEntry[] = [
   pricingPage,
@@ -105,4 +118,5 @@ export const marketingPages: readonly MarketingEntry[] = [
   ...useCasePages,
   guidesIndex,
   ...guidePages,
+  ...alternativePages,
 ];
