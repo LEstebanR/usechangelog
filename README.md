@@ -124,6 +124,7 @@ app/
     pricing/            Pricing: Free and Pro (plans.tsx, shared with the landing) and a short FAQ
     use-cases/          Public pages: a public changelog, release notes, and the What's new widget
     guides/             Guides: how to write a changelog, and changelog vs release notes
+    alternatives/       For people leaving another changelog tool (AutoChangelog); alternative-page.tsx is the template
     site-footer.tsx     Footer of the landing, the public page and the legal pages (brand; Use cases · Guides · Pricing · Privacy · Terms, except on a customer's changelog)
     layout-styles.ts    Page width and gutters shared by those pages
     latest.tsx          Rotating "Latest from Acme" feed in the hero

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { validateSlug } from "@/lib/workspace/slug";
-import { guidePages, marketingPages, useCasePages } from "./marketing";
+import { discover } from "./content";
+import { alternativePages, guidePages, marketingPages, useCasePages } from "./marketing";
 
 describe("marketing pages", () => {
   test("paths are unique, and the first segment can't be taken as a changelog slug", () => {
@@ -35,5 +36,15 @@ describe("marketing pages", () => {
       "/use-cases/whats-new-widget",
     ]);
     expect(guidePages.length).toBeGreaterThanOrEqual(1);
+  });
+
+  test("each alternative page lives under /alternatives and the footer links it (#112)", () => {
+    expect(alternativePages.map((page) => page.path)).toContain("/alternatives/autochangelog");
+    const footer = discover.links.map((link) => link.href);
+    for (const page of alternativePages) {
+      expect(page.path.startsWith("/alternatives/")).toBe(true);
+      expect(marketingPages).toContain(page);
+      expect(footer).toContain(page.path);
+    }
   });
 });

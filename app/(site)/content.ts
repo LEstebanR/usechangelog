@@ -231,6 +231,7 @@ export const discover = {
     { href: "/use-cases", label: "Use cases" },
     { href: "/guides", label: "Guides" },
     { href: "/pricing", label: "Pricing" },
+    { href: "/alternatives/autochangelog", label: "AutoChangelog alternative" },
   ],
 };
 
