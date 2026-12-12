@@ -13,7 +13,7 @@ export default function AutoChangelogAlternativePage() {
   return (
     <AlternativePage
       entry={autoChangelogAlternative}
-      lede="AutoChangelog's last day of service is December 12, 2026. If your changelog lives there, export it first. Then you can keep a public changelog and a What's new widget in UseChangelog."
+      lede="AutoChangelog's last day of service is December 12, 2026. Whether you exported your entries in time or not, you can keep a public changelog and a What's new widget in UseChangelog."
     >
       <h2>What happens to AutoChangelog</h2>
       <p>
@@ -21,16 +21,24 @@ export default function AutoChangelogAlternativePage() {
         <a href={shutdownUrl} rel="noopener">
           shutdown page
         </a>{" "}
-        that December 12, 2026 is its final day of service. That day its hosted changelog pages, embeds and custom
-        domains stop working, and your data is deleted after the shutdown. Their page is the source for the details;
-        check it before you plan around a date.
+        that December 12, 2026 is its final day of service, and asked users to download their data before that day.
+        On December 12 its hosted changelog pages, embeds and custom domains stop working, and your data is deleted
+        after the shutdown. Their page is the source for the details.
       </p>
 
-      <h2>Export your entries first</h2>
+      <h2>If you already have the ZIP</h2>
       <p>
-        Do this before anything else. In AutoChangelog, go to Settings → Export Data and download the ZIP. Each entry
-        comes as an HTML page with its images, plus a file with its metadata. Keep the ZIP: once the service is gone,
-        it is the only copy.
+        AutoChangelog&apos;s export (Settings → Export Data) is a ZIP with each entry as an HTML page with its images,
+        plus a file with its metadata. Keep it somewhere safe: once the service is gone, it is the only copy. Each
+        entry&apos;s title, text and date are what you copy into UseChangelog below.
+      </p>
+
+      <h2>If you didn&apos;t export in time</h2>
+      <p>
+        Don&apos;t count on AutoChangelog&apos;s settings still being there. Your entries were written somewhere before
+        they were published: the pull requests, release emails, docs or notes they came from are still yours. Rebuild
+        the changelog from those, starting with the most recent changes; a changelog doesn&apos;t need every old entry
+        to be useful again.
       </p>
 
       <h2>Start in UseChangelog today</h2>
@@ -44,22 +52,21 @@ export default function AutoChangelogAlternativePage() {
       <p>
         <strong>By hand, in the app.</strong> Create a post for each entry you want to keep: a title under{" "}
         {TITLE_MAX} characters, a Markdown body, and a tag (New, Improved or Fixed). The post form has a Date field,
-        so you can give each post the day it originally shipped. For a short changelog, this is the quickest way, and
-        it is the only one that keeps the original dates.
+        so you can give each post the day it originally shipped. For a short changelog, this is the quickest way.
       </p>
       <p>
         <strong>Through the API.</strong> <code>POST /api/v1/posts</code>, with the project&apos;s API key from
         Settings, creates a draft from a title, a body and a category. It was built for drafts from merged pull
         requests, and it shows: every request must include a <code>source</code> with a GitHub repository and a pull
-        request number, and one pull request makes one post. It also ignores any date you send, so a draft gets its
-        date when you publish it, unless you set the Date field in the app first. Drafts are never public until you
-        publish them.
+        request number, and one pull request makes one post. It doesn&apos;t import dates: any date you send is
+        ignored, so to keep an entry&apos;s original date, set the draft&apos;s Date field in the app before you publish
+        it. Otherwise it gets the day you publish. Drafts are never public until you publish them.
       </p>
 
       <h2>What UseChangelog doesn&apos;t do yet</h2>
       <ul>
         <li>There is no importer for AutoChangelog&apos;s ZIP. Each entry is copied over by hand or through the API.</li>
-        <li>The API doesn&apos;t keep an entry&apos;s original date, and it requires a GitHub pull request as its{" "}
+        <li>The API doesn&apos;t import an entry&apos;s original date (you set it in the app before publishing), and it requires a GitHub pull request as its{" "}
           <code>source</code>. An entry that didn&apos;t come from a pull request is easier to add by hand.</li>
         <li>Post bodies don&apos;t show images. Text, lists, links, bold, italic and inline code come through; the images
           in your export don&apos;t.</li>
