@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { API_DRAFTS_PER_HOUR } from "@/lib/api/server";
 import { TITLE_MAX } from "@/lib/posts/form";
 import { pageMetadata } from "../../metadata";
 import { autoChangelogAlternative, howToWrite, publicChangelog, releaseNotes, whatsNewWidget } from "../../marketing";
@@ -13,32 +14,32 @@ export default function AutoChangelogAlternativePage() {
   return (
     <AlternativePage
       entry={autoChangelogAlternative}
-      lede="AutoChangelog's last day of service is December 12, 2026. Whether you exported your entries in time or not, you can keep a public changelog and a What's new widget in UseChangelog."
+      lede="AutoChangelog's last day of service was December 12, 2026. Whether you exported your entries in time or not, you can keep a public changelog and a What's new widget in UseChangelog."
     >
-      <h2>What happens to AutoChangelog</h2>
+      <h2>What happened to AutoChangelog</h2>
       <p>
         AutoChangelog announced on its{" "}
         <a href={shutdownUrl} rel="noopener">
           shutdown page
         </a>{" "}
-        that December 12, 2026 is its final day of service, and asked users to download their data before that day.
-        On December 12 its hosted changelog pages, embeds and custom domains stop working, and your data is deleted
-        after the shutdown. Their page is the source for the details.
-      </p>
-
-      <h2>If you already have the ZIP</h2>
-      <p>
-        AutoChangelog&apos;s export (Settings → Export Data) is a ZIP with each entry as an HTML page with its images,
-        plus a file with its metadata. Keep it somewhere safe: once the service is gone, it is the only copy. Each
-        entry&apos;s title, text and date are what you copy into UseChangelog below.
+        that December 12, 2026 was its final day of service, and asked users to download their data before that day.
+        On December 12, 2026 its hosted changelog pages, embeds and custom domains stopped working, and the data is
+        deleted after the shutdown. Their page is the source for the details.
       </p>
 
       <h2>If you didn&apos;t export in time</h2>
       <p>
-        Don&apos;t count on AutoChangelog&apos;s settings still being there. Your entries were written somewhere before
+        This is most people now: AutoChangelog&apos;s settings and export are gone with the service. Your entries were written somewhere before
         they were published: the pull requests, release emails, docs or notes they came from are still yours. Rebuild
         the changelog from those, starting with the most recent changes; a changelog doesn&apos;t need every old entry
         to be useful again.
+      </p>
+
+      <h2>If you already have the ZIP</h2>
+      <p>
+        If you downloaded AutoChangelog&apos;s export (Settings → Export Data) before the shutdown, it is a ZIP with each entry as an HTML page with its images,
+        plus a file with its metadata. Keep it somewhere safe: once the service is gone, it is the only copy. Each
+        entry&apos;s title, text and date are what you copy into UseChangelog below.
       </p>
 
       <h2>Start in UseChangelog today</h2>
@@ -60,7 +61,9 @@ export default function AutoChangelogAlternativePage() {
         requests, and it shows: every request must include a <code>source</code> with a GitHub repository and a pull
         request number, and one pull request makes one post. It doesn&apos;t import dates: any date you send is
         ignored, so to keep an entry&apos;s original date, set the draft&apos;s Date field in the app before you publish
-        it. Otherwise it gets the day you publish. Drafts are never public until you publish them.
+        it. Otherwise it gets the day you publish. It creates up to {API_DRAFTS_PER_HOUR} drafts per project per hour;
+        past that it answers <code>429</code> with a <code>Retry-After</code> header, so a long changelog goes in
+        batches. Drafts are never public until you publish them.
       </p>
 
       <h2>What UseChangelog doesn&apos;t do yet</h2>

@@ -102,10 +102,10 @@ export const autoChangelogAlternative: MarketingEntry = {
   path: "/alternatives/autochangelog",
   title: `AutoChangelog alternative — ${brand}`,
   description:
-    "AutoChangelog shuts down on December 12, 2026. With or without your export, how to keep a public changelog and widget with UseChangelog.",
-  heading: "AutoChangelog is shutting down. Here is how to move.",
+    "AutoChangelog shut down on December 12, 2026. With or without your export, how to keep a public changelog and widget with UseChangelog.",
+  heading: "AutoChangelog shut down on December 12, 2026. Here is how to move.",
   crumb: "AutoChangelog alternative",
-  summary: "What happens on December 12, what to do with or without your export, and what moving them to UseChangelog takes today.",
+  summary: "What happened on December 12, 2026, what to do with or without your export, and what moving to UseChangelog takes.",
 };
 
 export const useCasePages = [publicChangelog, releaseNotes, whatsNewWidget] as const;
