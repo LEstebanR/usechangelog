@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import Script from "next/script";
 import { readPlan } from "@/lib/billing/polar";
 import { audience, brand, closing, example, footer, github, hero, how, liveChangelogs, ownChangelog, posts, problem, publicPath, shippedPosts, signIn, widget } from "./content";
@@ -124,13 +125,13 @@ export default async function Home() {
           <Wordmark href="#" animated />
           <nav aria-label="Main" className="flex items-center gap-4 text-sm sm:gap-8">
             {navLinks.map((link) => (
-              <a
+              <Link
                 key={link.href}
                 href={link.href}
                 className="hidden text-graphite hover:text-ink md:inline"
               >
                 {link.label}
-              </a>
+              </Link>
             ))}
             {/* Opens our own widget (#67), loaded at the end of the page with data-trigger. */}
             <button
