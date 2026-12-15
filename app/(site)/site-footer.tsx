@@ -5,10 +5,11 @@ import { container } from "./layout-styles";
 // The footer of the landing, the public page and the legal pages: the brand, Use cases ·
 // Guides · Pricing · Privacy · Terms (#18, #95), and whatever the page adds after them (the landing's
 // copyright and credit). `prefix` reads before the brand, e.g. "Powered by" under a
-// workspace's changelog. `legalLinks={false}` drops those links: a customer's changelog
-// isn't our page to footnote.
-export function SiteFooter({ prefix, legalLinks = true, children }: {
+// workspace's changelog, whose `href` carries UTM (#113). `legalLinks={false}` drops those
+// links: a customer's changelog isn't our page to footnote.
+export function SiteFooter({ prefix, href = "/", legalLinks = true, children }: {
   prefix?: string;
+  href?: string;
   legalLinks?: boolean;
   children?: React.ReactNode;
 }) {
@@ -17,7 +18,7 @@ export function SiteFooter({ prefix, legalLinks = true, children }: {
       <div
         className={`${container} flex flex-col gap-2 py-8 text-sm text-graphite sm:flex-row sm:items-center sm:justify-between`}
       >
-        <Link href="/" className="hover:text-ink">
+        <Link href={href} className="hover:text-ink">
           {prefix && `${prefix} `}
           <span translate="no" className="font-display font-medium text-ink">
             {brand}

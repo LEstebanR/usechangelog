@@ -13,6 +13,7 @@ const RESERVED_SLUGS = new Set([
   "privacy",
   "terms",
   "use-cases",
+  "alternatives",
   "sitemap",
   "sitemap.xml",
   "robots",

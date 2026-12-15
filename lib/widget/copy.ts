@@ -21,33 +21,35 @@ type Copy = {
   close: string;
   empty: string;
   latest: string;
+  // Reads before the brand, which is never translated: "Powered by UseChangelog".
+  poweredBy: string;
   tags: TagCopy;
 };
 
 export const WIDGET_COPY: Record<WidgetLang, Copy> = {
   en: {
     button: "What's new", title: "What's new", all: "View all updates", close: "Close",
-    empty: "No published updates yet.", latest: "Latest",
+    empty: "No published updates yet.", latest: "Latest", poweredBy: "Powered by",
     tags: { new: "New", improved: "Improved", fixed: "Fixed", coming: "Coming soon" },
   },
   es: {
     button: "Novedades", title: "Novedades", all: "Ver todas", close: "Cerrar",
-    empty: "Todavía no hay novedades publicadas.", latest: "Lo último",
+    empty: "Todavía no hay novedades publicadas.", latest: "Lo último", poweredBy: "Hecho con",
     tags: { new: "Nuevo", improved: "Mejorado", fixed: "Corregido", coming: "Próximamente" },
   },
   pt: {
     button: "Novidades", title: "Novidades", all: "Ver todas", close: "Fechar",
-    empty: "Ainda não há novidades publicadas.", latest: "Últimas",
+    empty: "Ainda não há novidades publicadas.", latest: "Últimas", poweredBy: "Feito com",
     tags: { new: "Novo", improved: "Melhorado", fixed: "Corrigido", coming: "Em breve" },
   },
   fr: {
     button: "Nouveautés", title: "Nouveautés", all: "Voir toutes les mises à jour", close: "Fermer",
-    empty: "Aucune nouveauté publiée pour le moment.", latest: "Dernières",
+    empty: "Aucune nouveauté publiée pour le moment.", latest: "Dernières", poweredBy: "Propulsé par",
     tags: { new: "Nouveau", improved: "Amélioré", fixed: "Corrigé", coming: "Bientôt" },
   },
   de: {
     button: "Neuigkeiten", title: "Neuigkeiten", all: "Alle Neuigkeiten ansehen", close: "Schließen",
-    empty: "Noch keine Neuigkeiten veröffentlicht.", latest: "Neueste",
+    empty: "Noch keine Neuigkeiten veröffentlicht.", latest: "Neueste", poweredBy: "Bereitgestellt von",
     tags: { new: "Neu", improved: "Verbessert", fixed: "Behoben", coming: "Demnächst" },
   },
 };

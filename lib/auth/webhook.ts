@@ -1,4 +1,4 @@
-import { createPublicKey, verify, type JsonWebKey } from "node:crypto";
+import { createPublicKey, verify } from "node:crypto";
 
 // Verifies Neon Auth's webhook signature (#83), following Neon's guide: a detached JWS
 // (EdDSA, Ed25519) over base64url(`${timestamp}.${base64url(rawBody)}`), signed with the

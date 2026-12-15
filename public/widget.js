@@ -9,7 +9,7 @@
 (function () {
   // Outside a browser (bun test), hand the pure helpers to the tests instead of booting.
   if (typeof document === "undefined") {
-    module.exports = { esc: esc, day: day, section: section };
+    module.exports = { esc: esc, day: day, section: section, poweredBy: poweredBy };
     return;
   }
 
@@ -94,7 +94,9 @@
     ".body code{padding:1px 4px;background:#f6f7f9;font:.875em ui-monospace,SFMono-Regular,Menlo,monospace}" +
     ".foot{padding:12px;border-top:1px solid #e4e7ec}" +
     ".all{display:block;padding:10px 16px;background:#f6f7f9;color:#0e1116;font-size:14px;font-weight:500;text-align:center;text-decoration:none}" +
-    ".all:hover{background:#1d3a8f;color:#fff}";
+    ".all:hover{background:#1d3a8f;color:#fff}" +
+    ".powered{display:block;margin-top:8px;font-size:12px;color:#5a6170;text-align:center;text-decoration:none}" +
+    ".powered:hover{color:#0e1116}.powered b{font-weight:600;color:#0e1116}";
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -130,6 +132,16 @@
     );
   }
 
+  // "Powered by UseChangelog" under the panel (#113). Nothing if the API answered without
+  // it (an answer cached from before this line existed). The brand is never translated.
+  function poweredBy(data) {
+    if (!data.poweredByUrl || !data.copy.poweredBy) return "";
+    return (
+      "<a class=powered target=_blank rel=noopener href='" + esc(data.poweredByUrl) + "'>" +
+      esc(data.copy.poweredBy) + " <b translate=no>UseChangelog</b></a>"
+    );
+  }
+
   function mount(data) {
     // Turned off in settings, or nothing published yet: show nothing, and it's not an error.
     if (data.enabled === false || !data.posts || !data.posts.length) return;
@@ -153,7 +165,8 @@
       "<div class=list>" +
       section(t.tags.coming, coming, data) +
       section(t.latest, shipped, data) +
-      "</div><div class=foot><a class=all target=_blank rel=noopener href='" + esc(data.url) + "'>" + esc(t.all) + " →</a></div></div></div>";
+      "</div><div class=foot><a class=all target=_blank rel=noopener href='" + esc(data.url) + "'>" + esc(t.all) + " →</a>" +
+      poweredBy(data) + "</div></div></div>";
 
     if (selector && !document.querySelector(selector)) {
       warn('data-trigger="' + selector + '" matches nothing on this page yet. It will open the panel once that element exists.');

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { canPublish } from "@/lib/billing/status";
 import { listPublishedPosts } from "@/lib/posts/server";
+import { siteUrl } from "@/lib/site";
 import { widgetPayload } from "@/lib/widget/payload";
 import { getWorkspaceByWidgetKey } from "@/lib/workspace/server";
 
@@ -26,6 +27,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/api/w
     workspace,
     posts,
     origin: request.nextUrl.origin,
+    site: siteUrl(),
     lang: request.nextUrl.searchParams.get("lang"),
   });
   return Response.json(body, { headers: HEADERS });
