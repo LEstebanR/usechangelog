@@ -52,7 +52,7 @@ export default async function SettingsPage() {
         />
       </section>
 
-      <section className="border border-hairline bg-canvas p-8">
+      <section id="widget" className="scroll-mt-6 border border-hairline bg-canvas p-8">
         <h2 className="font-display text-xl font-medium">Widget</h2>
         <form
           action={setWidgetEnabled.bind(null, workspace.id)}
@@ -75,10 +75,10 @@ export default async function SettingsPage() {
             {workspace.widgetEnabled ? "Turn off" : "Turn on"}
           </SubmitButton>
         </form>
-        <WidgetInstall origin={origin} widgetKey={workspace.widgetKey} />
+        <WidgetInstall origin={origin} widgetKey={workspace.widgetKey} workspaceId={workspace.id} />
       </section>
 
-      <section className="border border-hairline bg-canvas p-8">
+      <section id="github" className="scroll-mt-6 border border-hairline bg-canvas p-8">
         <h2 className="font-display text-xl font-medium">Drafts from GitHub</h2>
         <GithubInstall origin={origin} workspaceId={workspace.id} apiKey={apiKey} />
       </section>

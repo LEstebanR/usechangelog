@@ -4,7 +4,15 @@ import { CopyButton } from "../copy-button";
 const code = "font-mono text-ink";
 
 // How to add the widget, per stack, plus what usually stops it from showing.
-export function WidgetInstall({ origin, widgetKey }: { origin: string; widgetKey: string }) {
+export function WidgetInstall({
+  origin,
+  widgetKey,
+  workspaceId,
+}: {
+  origin: string;
+  widgetKey: string;
+  workspaceId: string;
+}) {
   const csp = cspDirectives(origin);
   return (
     <>
@@ -25,6 +33,7 @@ export function WidgetInstall({ origin, widgetKey }: { origin: string; widgetKey
                 text={snippet.code}
                 label="Copy"
                 event={{ event: "widget_snippet_copied", properties: { snippet: snippet.id } }}
+                step={{ workspaceId, id: "widget" }}
               />
             </div>
             <pre className="mt-2 overflow-x-auto bg-wash px-3 py-2 font-mono text-sm">

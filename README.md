@@ -147,6 +147,7 @@ lib/auth/               Server auth client, Server Actions (sign in, sign out) a
 lib/account/            Deleting an account: deleteAccount() and the Neon API call (#31)
 lib/workspace/          Slug rules, form parsing, the open project (uc_project cookie), the account, getWorkspaceBySlug() and project Server Actions
 lib/posts/              Post form parsing, workspace-scoped queries and post Server Actions
+lib/onboarding/         The first-steps checklist on /app: its steps, the example post and the per-project uc_steps_<id> cookie (#114)
 lib/api/                API keys (create, rotate, revoke), the API's input and draft insert, and the GitHub workflow and PR template settings hands out (#86)
 lib/billing/            Plans and their limits (plans.ts), Polar config, revokeSubscriptionsInPolar(), mapPolarStatus(), canPublish() (the one publish gate) and the webhook handler
 lib/markdown.ts         renderMarkdown(): safe Markdown to HTML for the public page and the widget

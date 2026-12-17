@@ -41,7 +41,7 @@ mock.module("@/lib/analytics/server", () => ({
   trackAfterRedirect: async (...events: unknown[]) => calls.push({ op: "track", row: { events } }),
 }));
 
-const { savePost } = await import("./actions");
+const { createExampleDraft, savePost } = await import("./actions");
 const form = (intent: string) =>
   formData({ title: "Dark mode", body: "", category: "new", type: "shipped", intent, today: "2026-11-13" });
 
@@ -89,5 +89,31 @@ describe("savePost across projects", () => {
         ],
       },
     });
+  });
+});
+
+describe("createExampleDraft", () => {
+  beforeEach(() => {
+    calls = [];
+  });
+
+  // #114: the sample fills title, body and tags and is saved as a draft, never published.
+  test("saves the example as a draft in the bound project and opens it", async () => {
+    await expect(createExampleDraft("ws-2")).rejects.toThrow(/^redirect:\/app\/posts\/[0-9a-f-]{36}$/);
+    const insert = calls.find((c) => c.op === "insert")?.row;
+    expect(insert).toMatchObject({ workspaceId: "ws-2", status: "draft", publishedOn: null, category: "new", type: "shipped" });
+    expect(insert?.title).toBeTruthy();
+    expect(insert?.body).toBeTruthy();
+    expect(calls).toContainEqual({ op: "open:ws-2" });
+    expect(calls).toContainEqual({
+      op: "track",
+      row: { events: [{ event: "post_created", properties: { status: "draft", category: "new", type: "shipped" } }] },
+    });
+  });
+
+  test("the redirect opens the post that was inserted", async () => {
+    const error = await createExampleDraft("ws-1").catch((e: Error) => e);
+    const insert = calls.find((c) => c.op === "insert")?.row;
+    expect(String(error)).toContain(`redirect:/app/posts/${insert?.id}`);
   });
 });

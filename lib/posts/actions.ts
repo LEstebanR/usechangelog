@@ -2,11 +2,13 @@
 
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { posts } from "@/db/schema";
 import { trackAfterRedirect } from "@/lib/analytics/server";
 import { canPublish } from "@/lib/billing/status";
 import { redirectWithNotice } from "@/lib/notice";
+import { EXAMPLE_POST } from "@/lib/onboarding/first-steps";
 import { openProject, requireOwnWorkspace } from "@/lib/workspace/server";
 import { parsePostForm, type PostFormState } from "./form";
 import { requirePost } from "./server";
@@ -79,6 +81,19 @@ export async function savePost(
   }
   const notice = { publish: "Published.", unpublish: "Moved back to draft.", save: status === "published" ? "Changes saved." : "Draft saved." }[intent];
   return { values: { ...state.values, publishedOn: next.publishedOn ?? "" }, notice };
+}
+
+// "Start from an example" on /app (#114): saves a sample post as a draft in the project bound by
+// the page and opens it in the editor. It never publishes: that stays the user's choice.
+export async function createExampleDraft(workspaceId: string) {
+  const workspace = await requireOwnWorkspace(workspaceId);
+  const id = crypto.randomUUID();
+  const { category, type } = EXAMPLE_POST;
+  await getDb().insert(posts).values({ id, workspaceId: workspace.id, ...EXAMPLE_POST, status: "draft", publishedOn: null });
+  await openProject(workspace.id);
+  revalidatePath("/app", "page");
+  await trackAfterRedirect({ event: "post_created", properties: { status: "draft", category, type } });
+  redirect(`/app/posts/${id}`);
 }
 
 // Scoped to the post's own project, which requirePost checks is the user's: else 404.
