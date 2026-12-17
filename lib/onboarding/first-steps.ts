@@ -14,17 +14,32 @@ export type Step = { id: StepId; done: boolean };
 export const COPY_STEPS = ["widget", "share"] as const;
 export type CopyStep = (typeof COPY_STEPS)[number];
 
-export function firstSteps({ hasPublishedPost, copied }: { hasPublishedPost: boolean; copied: ReadonlySet<CopyStep> }): Step[] {
-  return [
+// What the cookie can hold: the copy steps done, and whether the checklist was hidden.
+const MARKS = [...COPY_STEPS, "dismissed"] as const;
+export type StepMark = (typeof MARKS)[number];
+
+// A project that doesn't publish under its plan has no public page to share (it's a 404), so
+// that step is left out rather than offered.
+export function firstSteps({
+  hasPublishedPost,
+  publishes,
+  marks,
+}: {
+  hasPublishedPost: boolean;
+  publishes: boolean;
+  marks: ReadonlySet<StepMark>;
+}): Step[] {
+  const steps: Step[] = [
     { id: "project", done: true },
     { id: "post", done: hasPublishedPost },
-    { id: "widget", done: copied.has("widget") },
-    { id: "share", done: copied.has("share") },
+    { id: "widget", done: marks.has("widget") },
   ];
+  return publishes ? [...steps, { id: "share", done: marks.has("share") }] : steps;
 }
 
-// The checklist hides once nothing is left to do.
-export const hasPendingSteps = (steps: Step[]) => steps.some((step) => !step.done);
+// The checklist shows while something is left to do, unless the user hid it.
+export const showFirstSteps = (steps: Step[], marks: ReadonlySet<StepMark>) =>
+  !marks.has("dismissed") && steps.some((step) => !step.done);
 
 export const stepsCookieName = (workspaceId: string) => `uc_steps_${workspaceId}`;
 
@@ -32,19 +47,31 @@ export const stepsCookieName = (workspaceId: string) => `uc_steps_${workspaceId}
 const STEPS_MAX_AGE = 60 * 60 * 24 * 365;
 
 // The cookie is written by the browser, so anything unknown is dropped. Its value is the done
-// steps joined by dots, e.g. "widget.share".
-export function parseStepsCookie(value: string | undefined | null): Set<CopyStep> {
+// marks joined by dots, e.g. "widget.share".
+export function parseStepsCookie(value: string | undefined | null): Set<StepMark> {
   if (!value) return new Set();
-  const known = new Set<string>(COPY_STEPS);
-  return new Set(value.split(".").filter((s): s is CopyStep => known.has(s)));
+  const known = new Set<string>(MARKS);
+  return new Set(value.split(".").filter((s): s is StepMark => known.has(s)));
 }
 
-// The Set-Cookie value (for `document.cookie`) that adds `step` to what `current` holds.
-export function markStepCookie(workspaceId: string, current: string | undefined | null, step: CopyStep): string {
-  const done = parseStepsCookie(current);
-  done.add(step);
-  const value = COPY_STEPS.filter((s) => done.has(s)).join(".");
-  return `${stepsCookieName(workspaceId)}=${value}; Path=/; Max-Age=${STEPS_MAX_AGE}; SameSite=Lax; Secure`;
+// The Set-Cookie value (for `document.cookie`) that adds `mark` to what `current` holds.
+// `secure` only over https: some browsers drop a Secure cookie on http://localhost.
+export function markStepCookie(
+  workspaceId: string,
+  current: string | undefined | null,
+  mark: StepMark,
+  { secure }: { secure: boolean },
+): string {
+  const marks = parseStepsCookie(current);
+  marks.add(mark);
+  const value = MARKS.filter((m) => marks.has(m)).join(".");
+  return `${stepsCookieName(workspaceId)}=${value}; Path=/; Max-Age=${STEPS_MAX_AGE}; SameSite=Lax${secure ? "; Secure" : ""}`;
+}
+
+// Adds `mark` to this project's cookie, from the browser.
+export function markStepInBrowser(workspaceId: string, mark: StepMark) {
+  const current = readCookie(document.cookie, stepsCookieName(workspaceId));
+  document.cookie = markStepCookie(workspaceId, current, mark, { secure: location.protocol === "https:" });
 }
 
 // The value of `name` in a `document.cookie` string.

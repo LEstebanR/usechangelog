@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { track } from "@/lib/analytics/client";
 import type { AnalyticsEvent } from "@/lib/analytics/events";
-import { markStepCookie, readCookie, stepsCookieName, type CopyStep } from "@/lib/onboarding/first-steps";
+import { markStepInBrowser, type CopyStep } from "@/lib/onboarding/first-steps";
 import { secondaryButtonClass } from "../form-styles";
 
 // Copies `text` to the clipboard and says so for a moment. If the browser blocks the
@@ -33,10 +33,7 @@ export function CopyButton({
           return;
         }
         if (event) track(event);
-        if (step) {
-          const current = readCookie(document.cookie, stepsCookieName(step.workspaceId));
-          document.cookie = markStepCookie(step.workspaceId, current, step.id);
-        }
+        if (step) markStepInBrowser(step.workspaceId, step.id);
         setCopied(true);
         setTimeout(() => {
           setCopied(false);

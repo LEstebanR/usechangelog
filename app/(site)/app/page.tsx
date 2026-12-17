@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { noticeText } from "@/lib/notice";
-import { firstSteps, hasPendingSteps, parseStepsCookie, stepsCookieName } from "@/lib/onboarding/first-steps";
+import { canPublish } from "@/lib/billing/status";
+import { firstSteps, parseStepsCookie, showFirstSteps, stepsCookieName } from "@/lib/onboarding/first-steps";
 import { createExampleDraft } from "@/lib/posts/actions";
 import { formatDay, toDay } from "@/lib/posts/form";
 import { listPosts } from "@/lib/posts/server";
@@ -16,11 +17,13 @@ export default async function AppPage({ searchParams }: PageProps<"/app">) {
   const { done } = await searchParams;
   const notice = noticeText(done);
   const [posts, url, jar] = await Promise.all([listPosts(), publicUrl(workspace.slug), cookies()]);
+  const marks = parseStepsCookie(jar.get(stepsCookieName(workspace.id))?.value);
   const steps = firstSteps({
     hasPublishedPost: posts.some((post) => post.status === "published"),
-    copied: parseStepsCookie(jar.get(stepsCookieName(workspace.id))?.value),
+    publishes: canPublish(workspace),
+    marks,
   });
-  const showSteps = hasPendingSteps(steps);
+  const showSteps = showFirstSteps(steps, marks);
 
   return (
     <>
@@ -67,7 +70,18 @@ export default async function AppPage({ searchParams }: PageProps<"/app">) {
         />
       )}
 
-      {/* With no posts, step 2 is pending, so the checklist stands in for an empty state. */}
+      {posts.length === 0 && !showSteps && (
+        <div className="mt-10 border border-dashed border-hairline bg-canvas px-8 py-16 text-center">
+          <h2 className="font-display text-2xl font-medium tracking-tight">Write your first post</h2>
+          <p className="mx-auto mt-2 max-w-sm text-graphite">
+            Tell your users what shipped, or what&apos;s coming next.
+          </p>
+          <Link href="/app/posts/new" className={`mt-6 ${primaryButtonClass}`}>
+            Write your first post
+          </Link>
+        </div>
+      )}
+
       {posts.length > 0 && (
         <ul className="mt-10 divide-y divide-hairline border border-hairline bg-canvas">
           {posts.map((post) => (

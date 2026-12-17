@@ -3,36 +3,49 @@ import { CATEGORIES, TYPES } from "@/lib/posts/form";
 import {
   EXAMPLE_POST,
   firstSteps,
-  hasPendingSteps,
   markStepCookie,
   parseStepsCookie,
   readCookie,
+  showFirstSteps,
   stepsCookieName,
-  type CopyStep,
+  type StepMark,
 } from "./first-steps";
 
 const done = (steps: ReturnType<typeof firstSteps>) => Object.fromEntries(steps.map((s) => [s.id, s.done]));
 
 describe("firstSteps", () => {
+  const none = new Set<StepMark>();
+
   test("a new project has steps 2 to 4 pending", () => {
-    const steps = firstSteps({ hasPublishedPost: false, copied: new Set() });
+    const steps = firstSteps({ hasPublishedPost: false, publishes: true, marks: none });
     expect(steps.map((s) => s.id)).toEqual(["project", "post", "widget", "share"]);
     expect(done(steps)).toEqual({ project: true, post: false, widget: false, share: false });
-    expect(hasPendingSteps(steps)).toBe(true);
+    expect(showFirstSteps(steps, none)).toBe(true);
   });
 
   test("a published post marks step 2 done", () => {
-    expect(done(firstSteps({ hasPublishedPost: true, copied: new Set() }))).toMatchObject({ post: true, widget: false });
+    expect(done(firstSteps({ hasPublishedPost: true, publishes: true, marks: none }))).toMatchObject({ post: true, widget: false });
   });
 
   test("copying the snippet and the link marks steps 3 and 4 done", () => {
-    const copied = new Set<CopyStep>(["widget", "share"]);
-    expect(done(firstSteps({ hasPublishedPost: false, copied }))).toMatchObject({ post: false, widget: true, share: true });
+    const marks = new Set<StepMark>(["widget", "share"]);
+    expect(done(firstSteps({ hasPublishedPost: false, publishes: true, marks }))).toMatchObject({ post: false, widget: true, share: true });
   });
 
   test("with nothing pending, the checklist hides", () => {
-    const steps = firstSteps({ hasPublishedPost: true, copied: new Set(["widget", "share"]) });
-    expect(hasPendingSteps(steps)).toBe(false);
+    const marks = new Set<StepMark>(["widget", "share"]);
+    expect(showFirstSteps(firstSteps({ hasPublishedPost: true, publishes: true, marks }), marks)).toBe(false);
+  });
+
+  test("hidden by the user, it stays hidden with steps pending", () => {
+    const marks = new Set<StepMark>(["dismissed"]);
+    expect(showFirstSteps(firstSteps({ hasPublishedPost: false, publishes: true, marks }), marks)).toBe(false);
+  });
+
+  // Its public page is a 404, so there's nothing to share.
+  test("a project that doesn't publish has no share step", () => {
+    const steps = firstSteps({ hasPublishedPost: false, publishes: false, marks: none });
+    expect(steps.map((s) => s.id)).toEqual(["project", "post", "widget"]);
   });
 });
 
@@ -42,19 +55,28 @@ describe("steps cookie", () => {
   });
 
   test("keeps only known steps", () => {
-    expect([...parseStepsCookie("share.widget.post.__proto__.")]).toEqual(["share", "widget"]);
+    expect([...parseStepsCookie("share.widget.dismissed.post.__proto__.")]).toEqual(["share", "widget", "dismissed"]);
     expect(parseStepsCookie(undefined).size).toBe(0);
     expect(parseStepsCookie("").size).toBe(0);
   });
 
+  const https = { secure: true };
+
   test("marking a step adds it to what's there, once", () => {
-    expect(markStepCookie("ws-1", undefined, "share")).toStartWith("uc_steps_ws-1=share; Path=/;");
-    expect(markStepCookie("ws-1", "share", "widget")).toStartWith("uc_steps_ws-1=widget.share;");
-    expect(markStepCookie("ws-1", "widget.share", "widget")).toStartWith("uc_steps_ws-1=widget.share;");
+    expect(markStepCookie("ws-1", undefined, "share", https)).toStartWith("uc_steps_ws-1=share; Path=/;");
+    expect(markStepCookie("ws-1", "share", "widget", https)).toStartWith("uc_steps_ws-1=widget.share;");
+    expect(markStepCookie("ws-1", "widget.share", "widget", https)).toStartWith("uc_steps_ws-1=widget.share;");
+    expect(markStepCookie("ws-1", "widget", "dismissed", https)).toStartWith("uc_steps_ws-1=widget.dismissed;");
   });
 
   test("lasts a year", () => {
-    expect(markStepCookie("ws-1", "", "share")).toContain(`Max-Age=${60 * 60 * 24 * 365}`);
+    expect(markStepCookie("ws-1", "", "share", https)).toContain(`Max-Age=${60 * 60 * 24 * 365}`);
+  });
+
+  // Some browsers drop a Secure cookie on http://localhost.
+  test("is Secure only over https", () => {
+    expect(markStepCookie("ws-1", "", "share", https)).toEndWith("; Secure");
+    expect(markStepCookie("ws-1", "", "share", { secure: false })).not.toContain("Secure");
   });
 
   test("readCookie finds a cookie by its exact name", () => {

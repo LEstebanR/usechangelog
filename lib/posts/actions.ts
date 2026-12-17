@@ -85,11 +85,30 @@ export async function savePost(
 
 // "Start from an example" on /app (#114): saves a sample post as a draft in the project bound by
 // the page and opens it in the editor. It never publishes: that stays the user's choice.
+// An untouched example draft already in the project is opened again instead of duplicated.
 export async function createExampleDraft(workspaceId: string) {
   const workspace = await requireOwnWorkspace(workspaceId);
+  const db = getDb();
+  const [existing] = await db
+    .select({ id: posts.id })
+    .from(posts)
+    .where(
+      and(
+        eq(posts.workspaceId, workspace.id),
+        eq(posts.status, "draft"),
+        eq(posts.title, EXAMPLE_POST.title),
+        eq(posts.body, EXAMPLE_POST.body),
+      ),
+    )
+    .limit(1);
+  if (existing) {
+    await openProject(workspace.id);
+    redirect(`/app/posts/${existing.id}`);
+  }
+
   const id = crypto.randomUUID();
   const { category, type } = EXAMPLE_POST;
-  await getDb().insert(posts).values({ id, workspaceId: workspace.id, ...EXAMPLE_POST, status: "draft", publishedOn: null });
+  await db.insert(posts).values({ id, workspaceId: workspace.id, ...EXAMPLE_POST, status: "draft", publishedOn: null });
   await openProject(workspace.id);
   revalidatePath("/app", "page");
   await trackAfterRedirect({ event: "post_created", properties: { status: "draft", category, type } });

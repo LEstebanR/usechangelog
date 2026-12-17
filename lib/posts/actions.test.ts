@@ -7,6 +7,8 @@ import { formData } from "@/lib/test/form-data";
 const oldest = { id: "ws-1", rank: 1, subscriptionStatus: "none" as const };
 const second = { id: "ws-2", rank: 2, subscriptionStatus: "none" as const };
 let calls: { op: string; row?: Record<string, unknown> }[];
+// What a select finds: an example draft already in the project, or nothing.
+let found: { id: string }[] = [];
 
 mock.module("next/navigation", () => ({
   redirect: (url: string) => {
@@ -19,6 +21,7 @@ mock.module("next/navigation", () => ({
 mock.module("next/cache", () => ({ revalidatePath: () => {} }));
 mock.module("@/db", () => ({
   getDb: () => ({
+    select: () => ({ from: () => ({ where: () => ({ limit: async () => found }) }) }),
     insert: () => ({ values: async (row: Record<string, unknown>) => calls.push({ op: "insert", row }) }),
     update: () => ({ set: (row: Record<string, unknown>) => ({ where: async () => calls.push({ op: "update", row }) }) }),
   }),
@@ -95,6 +98,7 @@ describe("savePost across projects", () => {
 describe("createExampleDraft", () => {
   beforeEach(() => {
     calls = [];
+    found = [];
   });
 
   // #114: the sample fills title, body and tags and is saved as a draft, never published.
@@ -115,5 +119,11 @@ describe("createExampleDraft", () => {
     const error = await createExampleDraft("ws-1").catch((e: Error) => e);
     const insert = calls.find((c) => c.op === "insert")?.row;
     expect(String(error)).toContain(`redirect:/app/posts/${insert?.id}`);
+  });
+
+  test("an untouched example draft is opened again, not duplicated", async () => {
+    found = [{ id: "post-9" }];
+    await expect(createExampleDraft("ws-2")).rejects.toThrow("redirect:/app/posts/post-9");
+    expect(calls).toEqual([{ op: "open:ws-2" }]);
   });
 });

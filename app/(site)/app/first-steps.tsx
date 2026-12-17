@@ -3,6 +3,7 @@ import type { Step, StepId } from "@/lib/onboarding/first-steps";
 import { primaryButtonClass, secondaryButtonClass } from "../form-styles";
 import { SubmitButton } from "../submit-button";
 import { CopyButton } from "./copy-button";
+import { HideFirstSteps } from "./hide-first-steps";
 
 const TITLES: Record<StepId, string> = {
   project: "Create your project",
@@ -30,9 +31,12 @@ export function FirstSteps({
     <section aria-labelledby="first-steps" className="mt-10 border border-hairline bg-canvas">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-hairline px-6 py-4">
         <h2 id="first-steps" className="font-display text-xl font-medium tracking-tight">First steps</h2>
-        <p className="text-sm text-graphite">
-          {steps.length - left} of {steps.length} done
-        </p>
+        <div className="flex items-baseline gap-4">
+          <p className="text-sm text-graphite">
+            {steps.length - left} of {steps.length} done
+          </p>
+          <HideFirstSteps workspaceId={workspaceId} />
+        </div>
       </div>
       <ol className="divide-y divide-hairline">
         {steps.map((step, i) => (
