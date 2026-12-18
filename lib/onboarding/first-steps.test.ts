@@ -42,10 +42,10 @@ describe("firstSteps", () => {
     expect(showFirstSteps(firstSteps({ hasPublishedPost: false, publishes: true, marks }), marks)).toBe(false);
   });
 
-  // Its public page is a 404, so there's nothing to share.
-  test("a project that doesn't publish has no share step", () => {
+  // Its public page is a 404 and its widget shows nothing.
+  test("a project that doesn't publish has no widget or share step", () => {
     const steps = firstSteps({ hasPublishedPost: false, publishes: false, marks: none });
-    expect(steps.map((s) => s.id)).toEqual(["project", "post", "widget"]);
+    expect(steps.map((s) => s.id)).toEqual(["project", "post"]);
   });
 });
 

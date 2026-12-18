@@ -18,8 +18,8 @@ export type CopyStep = (typeof COPY_STEPS)[number];
 const MARKS = [...COPY_STEPS, "dismissed"] as const;
 export type StepMark = (typeof MARKS)[number];
 
-// A project that doesn't publish under its plan has no public page to share (it's a 404), so
-// that step is left out rather than offered.
+// A project that doesn't publish under its plan has no public page (it's a 404) and its widget
+// shows nothing, so those two steps are left out rather than offered.
 export function firstSteps({
   hasPublishedPost,
   publishes,
@@ -32,9 +32,9 @@ export function firstSteps({
   const steps: Step[] = [
     { id: "project", done: true },
     { id: "post", done: hasPublishedPost },
-    { id: "widget", done: marks.has("widget") },
   ];
-  return publishes ? [...steps, { id: "share", done: marks.has("share") }] : steps;
+  if (!publishes) return steps;
+  return [...steps, { id: "widget", done: marks.has("widget") }, { id: "share", done: marks.has("share") }];
 }
 
 // The checklist shows while something is left to do, unless the user hid it.

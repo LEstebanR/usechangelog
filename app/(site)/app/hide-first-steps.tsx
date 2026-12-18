@@ -9,13 +9,14 @@ export function HideFirstSteps({ workspaceId }: { workspaceId: string }) {
   return (
     <button
       type="button"
+      aria-label="Don't show again (first steps)"
       onClick={() => {
         markStepInBrowser(workspaceId, "dismissed");
         router.refresh();
       }}
       className="text-sm text-graphite underline underline-offset-4 hover:text-ink"
     >
-      Hide
+      Don&apos;t show again
     </button>
   );
 }
