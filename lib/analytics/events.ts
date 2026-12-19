@@ -13,6 +13,7 @@ export type AnalyticsEvents = {
   post_created: { status: "draft" | "published"; category: Category; type: PostType };
   post_published: { category: Category; type: PostType };
   widget_snippet_copied: { snippet: string };
+  public_link_copied: Record<string, never>;
   public_changelog_viewed: { slug: string };
   checkout_started: Record<string, never>;
   subscription_started: Record<string, never>;
@@ -31,6 +32,7 @@ const EVENT_NAMES: Record<AnalyticsEventName, true> = {
   post_created: true,
   post_published: true,
   widget_snippet_copied: true,
+  public_link_copied: true,
   public_changelog_viewed: true,
   checkout_started: true,
   subscription_started: true,

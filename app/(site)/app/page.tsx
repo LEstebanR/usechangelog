@@ -1,16 +1,30 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { noticeText } from "@/lib/notice";
+import { canPublish } from "@/lib/billing/status";
+import { firstSteps, parseStepsCookie, showFirstSteps, stepsCookieName } from "@/lib/onboarding/first-steps";
+import { createExampleDraft } from "@/lib/posts/actions";
 import { formatDay, toDay } from "@/lib/posts/form";
 import { listPosts } from "@/lib/posts/server";
 import { publicUrl } from "@/lib/site";
 import { requireWorkspace } from "@/lib/workspace/server";
 import { primaryButtonClass } from "../form-styles";
+import { FirstSteps } from "./first-steps";
 import { PostTags } from "./post-tags";
 
 export default async function AppPage({ searchParams }: PageProps<"/app">) {
   const workspace = await requireWorkspace();
-  const notice = noticeText((await searchParams).done);
-  const [posts, url] = await Promise.all([listPosts(), publicUrl(workspace.slug)]);
+  const { done } = await searchParams;
+  const notice = noticeText(done);
+  const [posts, url, jar] = await Promise.all([listPosts(), publicUrl(workspace.slug), cookies()]);
+  const publishes = canPublish(workspace);
+  const marks = parseStepsCookie(jar.get(stepsCookieName(workspace.id))?.value);
+  const steps = firstSteps({
+    hasPublishedPost: posts.some((post) => post.status === "published"),
+    publishes,
+    marks,
+  });
+  const showSteps = showFirstSteps(steps, marks, { createdAt: workspace.createdAt, now: new Date() });
 
   return (
     <>
@@ -33,10 +47,31 @@ export default async function AppPage({ searchParams }: PageProps<"/app">) {
       {notice && (
         <p role="status" className="mt-6 border border-green/40 bg-green-wash px-4 py-3 text-sm text-green">
           {notice}
+          {done === "published" && publishes && (
+            <>
+              {" "}
+              <a href={url} className="underline underline-offset-4">
+                View your public page
+              </a>
+              {" · "}
+              <Link href="/app/settings#widget" className="underline underline-offset-4">
+                Add the widget
+              </Link>
+            </>
+          )}
         </p>
       )}
 
-      {posts.length === 0 ? (
+      {showSteps && (
+        <FirstSteps
+          steps={steps}
+          url={url}
+          workspaceId={workspace.id}
+          startFromExample={createExampleDraft.bind(null, workspace.id)}
+        />
+      )}
+
+      {posts.length === 0 && !showSteps && (
         <div className="mt-10 border border-dashed border-hairline bg-canvas px-8 py-16 text-center">
           <h2 className="font-display text-2xl font-medium tracking-tight">Write your first post</h2>
           <p className="mx-auto mt-2 max-w-sm text-graphite">
@@ -46,7 +81,9 @@ export default async function AppPage({ searchParams }: PageProps<"/app">) {
             Write your first post
           </Link>
         </div>
-      ) : (
+      )}
+
+      {posts.length > 0 && (
         <ul className="mt-10 divide-y divide-hairline border border-hairline bg-canvas">
           {posts.map((post) => (
             <li key={post.id}>
