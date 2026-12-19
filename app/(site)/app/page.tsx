@@ -24,7 +24,7 @@ export default async function AppPage({ searchParams }: PageProps<"/app">) {
     publishes,
     marks,
   });
-  const showSteps = showFirstSteps(steps, marks);
+  const showSteps = showFirstSteps(steps, marks, { createdAt: workspace.createdAt, now: new Date() });
 
   return (
     <>

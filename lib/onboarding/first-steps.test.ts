@@ -6,12 +6,18 @@ import {
   markStepCookie,
   parseStepsCookie,
   readCookie,
+  FIRST_STEPS_DAYS,
   showFirstSteps,
   stepsCookieName,
   type StepMark,
 } from "./first-steps";
 
 const done = (steps: ReturnType<typeof firstSteps>) => Object.fromEntries(steps.map((s) => [s.id, s.done]));
+
+const day = 24 * 60 * 60 * 1000;
+const now = new Date("2026-12-19T12:00:00Z");
+const age = (days: number) => ({ createdAt: new Date(now.getTime() - days * day), now });
+const fresh = age(1);
 
 describe("firstSteps", () => {
   const none = new Set<StepMark>();
@@ -20,7 +26,7 @@ describe("firstSteps", () => {
     const steps = firstSteps({ hasPublishedPost: false, publishes: true, marks: none });
     expect(steps.map((s) => s.id)).toEqual(["project", "post", "widget", "share"]);
     expect(done(steps)).toEqual({ project: true, post: false, widget: false, share: false });
-    expect(showFirstSteps(steps, none)).toBe(true);
+    expect(showFirstSteps(steps, none, fresh)).toBe(true);
   });
 
   test("a published post marks step 2 done", () => {
@@ -34,12 +40,24 @@ describe("firstSteps", () => {
 
   test("with nothing pending, the checklist hides", () => {
     const marks = new Set<StepMark>(["widget", "share"]);
-    expect(showFirstSteps(firstSteps({ hasPublishedPost: true, publishes: true, marks }), marks)).toBe(false);
+    expect(showFirstSteps(firstSteps({ hasPublishedPost: true, publishes: true, marks }), marks, fresh)).toBe(false);
   });
 
   test("hidden by the user, it stays hidden with steps pending", () => {
     const marks = new Set<StepMark>(["dismissed"]);
-    expect(showFirstSteps(firstSteps({ hasPublishedPost: false, publishes: true, marks }), marks)).toBe(false);
+    expect(showFirstSteps(firstSteps({ hasPublishedPost: false, publishes: true, marks }), marks, fresh)).toBe(false);
+  });
+
+  // #114 review: existing customers have no cookie, so the widget and share steps look pending.
+  test("a project that published and is past its first days doesn't show it", () => {
+    const steps = firstSteps({ hasPublishedPost: true, publishes: true, marks: none });
+    expect(showFirstSteps(steps, none, age(FIRST_STEPS_DAYS - 1))).toBe(true);
+    expect(showFirstSteps(steps, none, age(FIRST_STEPS_DAYS))).toBe(false);
+  });
+
+  test("a project with nothing published shows it at any age", () => {
+    const steps = firstSteps({ hasPublishedPost: false, publishes: true, marks: none });
+    expect(showFirstSteps(steps, none, age(365))).toBe(true);
   });
 
   // Its public page is a 404 and its widget shows nothing.

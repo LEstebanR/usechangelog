@@ -37,9 +37,23 @@ export function firstSteps({
   return [...steps, { id: "widget", done: marks.has("widget") }, { id: "share", done: marks.has("share") }];
 }
 
-// The checklist shows while something is left to do, unless the user hid it.
-export const showFirstSteps = (steps: Step[], marks: ReadonlySet<StepMark>) =>
-  !marks.has("dismissed") && steps.some((step) => !step.done);
+// How long a project that already published keeps the checklist for the steps the browser
+// marks: a project older than this, with posts out, is an established one.
+export const FIRST_STEPS_DAYS = 14;
+
+// The checklist shows while something is left to do, unless the user hid it. Once a post is
+// published, only in the project's first FIRST_STEPS_DAYS: the widget and share steps live in a
+// cookie that existing customers, or a new browser, don't have, and an established project
+// mustn't be told to do what it already did.
+export function showFirstSteps(
+  steps: Step[],
+  marks: ReadonlySet<StepMark>,
+  { createdAt, now }: { createdAt: Date; now: Date },
+): boolean {
+  if (marks.has("dismissed") || steps.every((step) => step.done)) return false;
+  const published = steps.some((step) => step.id === "post" && step.done);
+  return !published || now.getTime() - createdAt.getTime() < FIRST_STEPS_DAYS * 24 * 60 * 60 * 1000;
+}
 
 export const stepsCookieName = (workspaceId: string) => `uc_steps_${workspaceId}`;
 
