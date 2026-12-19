@@ -17,10 +17,11 @@ export default async function AppPage({ searchParams }: PageProps<"/app">) {
   const { done } = await searchParams;
   const notice = noticeText(done);
   const [posts, url, jar] = await Promise.all([listPosts(), publicUrl(workspace.slug), cookies()]);
+  const publishes = canPublish(workspace);
   const marks = parseStepsCookie(jar.get(stepsCookieName(workspace.id))?.value);
   const steps = firstSteps({
     hasPublishedPost: posts.some((post) => post.status === "published"),
-    publishes: canPublish(workspace),
+    publishes,
     marks,
   });
   const showSteps = showFirstSteps(steps, marks);
@@ -46,7 +47,7 @@ export default async function AppPage({ searchParams }: PageProps<"/app">) {
       {notice && (
         <p role="status" className="mt-6 border border-green/40 bg-green-wash px-4 py-3 text-sm text-green">
           {notice}
-          {done === "published" && (
+          {done === "published" && publishes && (
             <>
               {" "}
               <a href={url} className="underline underline-offset-4">
