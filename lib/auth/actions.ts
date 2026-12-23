@@ -2,13 +2,21 @@
 
 import { redirect } from "next/navigation";
 import { queueAnalytics } from "@/lib/analytics/server";
+import { describeError } from "@/lib/email/layout";
 import { getOrigin } from "@/lib/site";
+import { mayGetMagicLink } from "./magic-link-policy";
 import { getAuth } from "./server";
 
 export async function sendMagicLink(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   if (!email) redirect("/sign-in?error=MISSING_EMAIL");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) redirect("/sign-in?error=INVALID_EMAIL");
+  const allowed = await mayGetMagicLink(email).catch((error: unknown) => {
+    console.error("[sign-in] couldn't check the address:", describeError(error));
+    return null;
+  });
+  if (allowed === null) redirect("/sign-in?error=SEND_FAILED");
+  if (!allowed) redirect("/sign-in?error=DISPOSABLE_EMAIL");
 
   // Absolute: Neon resolves relative URLs against its own domain.
   const origin = await getOrigin();

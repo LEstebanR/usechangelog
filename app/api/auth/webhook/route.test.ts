@@ -9,14 +9,23 @@ let sendResult: () => Promise<{ data: unknown; error: unknown }>;
 const send = mock((options: Record<string, unknown>, requestOptions?: Record<string, unknown>) => (void options, void requestOptions, sendResult()));
 mock.module("@/lib/email/client", () => ({ getResend: () => ({ emails: { send } }) }));
 
+let existingUsers = new Set<string>();
+let lookupFails = false;
+mock.module("@/lib/auth/users", () => ({
+  authUserExists: async (email: string) => {
+    if (lookupFails) throw new Error(`lookup failed for ${email}`);
+    return existingUsers.has(email.trim().toLowerCase());
+  },
+}));
+
 const { POST } = await import("./route");
 
 const link = "https://auth.example.test/magic-link/verify?token=secret-token";
-function event(overrides: { event_type?: string; link_type?: string } = {}) {
+function event(overrides: { event_type?: string; link_type?: string; email?: string } = {}) {
   return {
     event_id: "event-1",
     event_type: overrides.event_type ?? "send.magic_link",
-    user: { email: "someone@example.com" },
+    user: { email: overrides.email ?? "someone@example.com" },
     event_data: { link_type: overrides.link_type ?? "sign-in", link_url: link, token: "secret-token", expires_at: new Date(Date.now() + 15 * 60_000).toISOString() },
   };
 }
@@ -27,6 +36,8 @@ beforeEach(() => {
   signature = async () => true;
   sendResult = async () => ({ data: { id: "email-1" }, error: null });
   send.mockClear();
+  existingUsers = new Set();
+  lookupFails = false;
   log?.mockRestore();
   log = spyOn(console, "error").mockImplementation(() => {});
 });
@@ -72,6 +83,34 @@ describe("POST /api/auth/webhook", () => {
     const body = event();
     delete (body.user as { email?: string }).email;
     expect((await post(body)).status).toBe(400);
+  });
+
+  test("a disposable address answers 400, sends nothing and doesn't log the address", async () => {
+    for (const email of ["spam@ripelane.com", "spam@sharklasers.com", " Spam@SharkLasers.COM "]) {
+      expect((await post(event({ email }))).status).toBe(400);
+    }
+    expect(send).not.toHaveBeenCalled();
+    expect(logged()).toContain("disposable");
+    expect(logged()).not.toMatch(/ripelane|sharklasers/i);
+  });
+
+  test("an existing account on a disposable domain still gets its email", async () => {
+    existingUsers.add("old@mailinator.com");
+    expect((await post(event({ email: "old@mailinator.com" }))).status).toBe(200);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  test("an existing account on a confirmed spam domain is still refused", async () => {
+    existingUsers.add("spam@sharklasers.com");
+    expect((await post(event({ email: "spam@sharklasers.com" }))).status).toBe(400);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  test("a failed lookup answers 500 so Neon retries, without logging the address", async () => {
+    lookupFails = true;
+    expect((await post(event({ email: "old@mailinator.com" }))).status).toBe(500);
+    expect(send).not.toHaveBeenCalled();
+    expect(logged()).not.toContain("mailinator");
   });
 
   test("a Resend error answers 500", async () => {

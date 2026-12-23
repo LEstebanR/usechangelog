@@ -5,6 +5,7 @@ const messages: Record<string, string> = {
   INVALID_TOKEN: "That sign-in link was already used or isn't valid. Enter your email to get a new one.",
   MISSING_EMAIL: "Enter your email address.",
   INVALID_EMAIL: "That doesn't look like an email address. Check it and try again.",
+  DISPOSABLE_EMAIL: "Temporary or disposable email addresses can't be used. Enter your personal or work email, or continue with Google.",
   SEND_FAILED: "We couldn't send the link. Check the address and try again.",
   GOOGLE_FAILED: "Google sign-in didn't go through. Try again, or use your email instead.",
   access_denied: "Google sign-in was cancelled. Try again, or use your email instead.",
