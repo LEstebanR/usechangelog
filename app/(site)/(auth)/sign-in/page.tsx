@@ -64,7 +64,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
           autoComplete="email"
           spellCheck={false}
           placeholder="you@company.com"
-          aria-invalid={error === "MISSING_EMAIL" || error === "INVALID_EMAIL"}
+          aria-invalid={error === "MISSING_EMAIL" || error === "INVALID_EMAIL" || error === "DISPOSABLE_EMAIL"}
           className={inputClass}
         />
         <SubmitButton

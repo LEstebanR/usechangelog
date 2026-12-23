@@ -28,6 +28,7 @@
     "@polar-sh/nextjs": "1.1.2",
     "@polar-sh/sdk": "1.6.0",
     "@vercel/analytics": "2.0.1",
+    "disposable-email-domains-js": "2.9.0",
     "drizzle-orm": "0.45.4",
     "markdown-it": "15.0.3",
     "next": "16.5.1",

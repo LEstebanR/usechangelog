@@ -10,6 +10,7 @@
         "@polar-sh/nextjs": "1.1.2",
         "@polar-sh/sdk": "1.6.0",
         "@vercel/analytics": "2.0.1",
+        "disposable-email-domains-js": "2.9.0",
         "drizzle-orm": "0.45.4",
         "markdown-it": "15.0.3",
         "next": "16.5.1",
@@ -775,6 +776,8 @@
     "detect-libc": ["detect-libc@2.1.2", "", {}, "sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ=="],
 
     "detect-node-es": ["detect-node-es@1.1.0", "", {}, "sha512-ypdmJU/TbBby2Dxibuv7ZLW3Bs1QEmM7nHjEANfohJLvE0XVujisn1qPJcZxg+qDucsr+bP6fLD1rPS3AhJ7EQ=="],
+
+    "disposable-email-domains-js": ["disposable-email-domains-js@2.9.0", "", {}, "sha512-sU81IC1MsjdqF2ArYw3tnwYhhBP9xU1UEGdcZ9dvxau881lRaMj4NBT9EsxvSLqSEA8gi1BuA1SkagHmUXmzWQ=="],
 
     "doctrine": ["doctrine@2.1.0", "", { "dependencies": { "esutils": "^2.0.2" } }, "sha512-35mSku4ZXK0vfCuHEDAwt55dg2jNajHZ1odvF+8SSr82EsZY4QmXfuWso8oEd8zRhVObSN18aM0CjSdoBX7zIw=="],
 

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, mock, test } from "bun:test";
 // (the `test` script): mocking ./server would otherwise leak into server.test.ts.
 let social: { data: { url?: string } | null; error: { status: number; message?: string } | null };
 let socialArgs: unknown;
+let magicLinkArgs: unknown[];
 
 mock.module("next/navigation", () => ({
   redirect: (url: string) => {
@@ -14,6 +15,10 @@ mock.module("@/lib/site", () => ({ getOrigin: async () => "https://www.usechange
 mock.module("./server", () => ({
   getAuth: () => ({
     signIn: {
+      magicLink: async (args: unknown) => {
+        magicLinkArgs.push(args);
+        return { data: {}, error: null };
+      },
       social: async (args: unknown) => {
         socialArgs = args;
         return social;
@@ -22,7 +27,37 @@ mock.module("./server", () => ({
   }),
 }));
 
-const { signInWithGoogle } = await import("./actions");
+const { sendMagicLink, signInWithGoogle } = await import("./actions");
+
+const form = (email: string) => {
+  const data = new FormData();
+  data.set("email", email);
+  return data;
+};
+
+describe("sendMagicLink", () => {
+  beforeEach(() => {
+    magicLinkArgs = [];
+  });
+
+  test("a normal address gets a link", async () => {
+    await expect(sendMagicLink(form(" someone@gmail.com "))).rejects.toThrow("redirect:/sign-in?sent=1");
+    expect(magicLinkArgs).toEqual([
+      {
+        email: "someone@gmail.com",
+        callbackURL: "https://www.usechangelog.com/auth/callback",
+        errorCallbackURL: "https://www.usechangelog.com/sign-in",
+      },
+    ]);
+  });
+
+  test("a disposable address goes back with DISPOSABLE_EMAIL and Neon is never asked", async () => {
+    for (const email of ["spam@ripelane.com", "spam@sharklasers.com", "  Spam@SHARKLASERS.com "]) {
+      await expect(sendMagicLink(form(email))).rejects.toThrow("redirect:/sign-in?error=DISPOSABLE_EMAIL");
+    }
+    expect(magicLinkArgs).toEqual([]);
+  });
+});
 
 describe("signInWithGoogle", () => {
   beforeEach(() => {
