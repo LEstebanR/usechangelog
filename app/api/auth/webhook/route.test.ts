@@ -9,6 +9,15 @@ let sendResult: () => Promise<{ data: unknown; error: unknown }>;
 const send = mock((options: Record<string, unknown>, requestOptions?: Record<string, unknown>) => (void options, void requestOptions, sendResult()));
 mock.module("@/lib/email/client", () => ({ getResend: () => ({ emails: { send } }) }));
 
+let existingUsers = new Set<string>();
+let lookupFails = false;
+mock.module("@/lib/auth/users", () => ({
+  authUserExists: async (email: string) => {
+    if (lookupFails) throw new Error(`lookup failed for ${email}`);
+    return existingUsers.has(email.trim().toLowerCase());
+  },
+}));
+
 const { POST } = await import("./route");
 
 const link = "https://auth.example.test/magic-link/verify?token=secret-token";
@@ -27,6 +36,8 @@ beforeEach(() => {
   signature = async () => true;
   sendResult = async () => ({ data: { id: "email-1" }, error: null });
   send.mockClear();
+  existingUsers = new Set();
+  lookupFails = false;
   log?.mockRestore();
   log = spyOn(console, "error").mockImplementation(() => {});
 });
@@ -81,6 +92,25 @@ describe("POST /api/auth/webhook", () => {
     expect(send).not.toHaveBeenCalled();
     expect(logged()).toContain("disposable");
     expect(logged()).not.toMatch(/ripelane|sharklasers/i);
+  });
+
+  test("an existing account on a disposable domain still gets its email", async () => {
+    existingUsers.add("old@mailinator.com");
+    expect((await post(event({ email: "old@mailinator.com" }))).status).toBe(200);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  test("an existing account on a confirmed spam domain is still refused", async () => {
+    existingUsers.add("spam@sharklasers.com");
+    expect((await post(event({ email: "spam@sharklasers.com" }))).status).toBe(400);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  test("a failed lookup answers 500 so Neon retries, without logging the address", async () => {
+    lookupFails = true;
+    expect((await post(event({ email: "old@mailinator.com" }))).status).toBe(500);
+    expect(send).not.toHaveBeenCalled();
+    expect(logged()).not.toContain("mailinator");
   });
 
   test("a Resend error answers 500", async () => {

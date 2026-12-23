@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { emailDomain, isDisposableEmail } from "./disposable-email";
+import { emailDomain, isDisposableEmail, isSpamDomainEmail } from "./disposable-email";
 
 describe("isDisposableEmail", () => {
   test("the domains behind the spam sign-ups are disposable", () => {
@@ -43,5 +43,14 @@ describe("emailDomain", () => {
   test("is the lowercased part after the last @", () => {
     expect(emailDomain(" User@Example.COM ")).toBe("example.com");
     expect(emailDomain("no-at-sign")).toBe("");
+  });
+});
+
+describe("isSpamDomainEmail", () => {
+  test("is only the confirmed spam domains and their subdomains", () => {
+    expect(isSpamDomainEmail(" Spam@SharkLasers.com ")).toBe(true);
+    expect(isSpamDomainEmail("spam@mx.ripelane.com")).toBe(true);
+    expect(isSpamDomainEmail("someone@mailinator.com")).toBe(false);
+    expect(isSpamDomainEmail("someone@gmail.com")).toBe(false);
   });
 });

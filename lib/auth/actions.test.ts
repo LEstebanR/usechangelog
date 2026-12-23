@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, mock, test } from "bun:test";
 let social: { data: { url?: string } | null; error: { status: number; message?: string } | null };
 let socialArgs: unknown;
 let magicLinkArgs: unknown[];
+let existingUsers: Set<string>;
+let lookupFails: boolean;
 
 mock.module("next/navigation", () => ({
   redirect: (url: string) => {
@@ -12,6 +14,12 @@ mock.module("next/navigation", () => ({
   },
 }));
 mock.module("@/lib/site", () => ({ getOrigin: async () => "https://www.usechangelog.com" }));
+mock.module("./users", () => ({
+  authUserExists: async (email: string) => {
+    if (lookupFails) throw new Error("connection refused");
+    return existingUsers.has(email.trim().toLowerCase());
+  },
+}));
 mock.module("./server", () => ({
   getAuth: () => ({
     signIn: {
@@ -38,6 +46,8 @@ const form = (email: string) => {
 describe("sendMagicLink", () => {
   beforeEach(() => {
     magicLinkArgs = [];
+    existingUsers = new Set();
+    lookupFails = false;
   });
 
   test("a normal address gets a link", async () => {
@@ -56,6 +66,31 @@ describe("sendMagicLink", () => {
       await expect(sendMagicLink(form(email))).rejects.toThrow("redirect:/sign-in?error=DISPOSABLE_EMAIL");
     }
     expect(magicLinkArgs).toEqual([]);
+  });
+
+  test("an existing account on a disposable domain still gets its link", async () => {
+    existingUsers.add("old@mailinator.com");
+    await expect(sendMagicLink(form("old@mailinator.com"))).rejects.toThrow("redirect:/sign-in?sent=1");
+    expect(magicLinkArgs).toHaveLength(1);
+  });
+
+  test("an existing account on a confirmed spam domain is still refused", async () => {
+    existingUsers.add("spam@sharklasers.com");
+    await expect(sendMagicLink(form("spam@sharklasers.com"))).rejects.toThrow("redirect:/sign-in?error=DISPOSABLE_EMAIL");
+    expect(magicLinkArgs).toEqual([]);
+  });
+
+  test("when the lookup fails, a disposable address gets SEND_FAILED and a normal one isn't affected", async () => {
+    lookupFails = true;
+    const log = console.error;
+    console.error = () => {};
+    try {
+      await expect(sendMagicLink(form("old@mailinator.com"))).rejects.toThrow("redirect:/sign-in?error=SEND_FAILED");
+      await expect(sendMagicLink(form("someone@gmail.com"))).rejects.toThrow("redirect:/sign-in?sent=1");
+    } finally {
+      console.error = log;
+    }
+    expect(magicLinkArgs).toHaveLength(1);
   });
 });
 

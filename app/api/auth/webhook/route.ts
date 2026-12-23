@@ -1,4 +1,4 @@
-import { isDisposableEmail } from "@/lib/auth/disposable-email";
+import { mayGetMagicLink } from "@/lib/auth/magic-link-policy";
 import { verifyNeonWebhook } from "@/lib/auth/webhook";
 import { describeError } from "@/lib/email/layout";
 import { sendMagicLink } from "@/lib/email/magic-link";
@@ -10,8 +10,9 @@ import { sendMagicLink } from "@/lib/email/magic-link";
 // catch-all that serves Neon Auth's own routes.
 //
 // 401 bad signature (nothing else is read) · 400 not a sign-in magic link (Neon doesn't retry
-// a 4xx, so a new type shows up at once), or a disposable address (#124: the sign-in form
-// already refuses it, this also covers calls straight to Neon's API) · 500 the JWKS or Resend failed (Neon retries) · 200 sent.
+// a 4xx, so a new type shows up at once), or an address that may not get one (#124: a new
+// disposable address; the sign-in form already refuses it, this also covers calls straight
+// to Neon's API) · 500 also when that check can't reach the database · 500 the JWKS or Resend failed (Neon retries) · 200 sent.
 // The logs never carry the address, the link or the token.
 
 type Payload = {
@@ -47,7 +48,14 @@ export async function POST(request: Request) {
     return reject("missing event id, email, link or expiry", eventId);
   }
 
-  if (isDisposableEmail(user.email)) return reject("disposable email domain", eventId);
+  let allowed: boolean;
+  try {
+    allowed = await mayGetMagicLink(user.email);
+  } catch (error) {
+    console.error(`[magic-link] couldn't check the address for event ${eventId}:`, describeError(error));
+    return new Response(null, { status: 500 });
+  }
+  if (!allowed) return reject("disposable email domain", eventId);
 
   const sent = await sendMagicLink(user.email, data.link_url, expiresAt, eventId);
   return new Response(null, { status: sent ? 200 : 500 });
