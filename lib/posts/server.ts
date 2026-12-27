@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getDb } from "@/db";
 import { accounts, posts, workspaces } from "@/db/schema";
 import { UUID } from "@/lib/uuid";
-import { listWorkspaces, publishesSql, requireWorkspace } from "@/lib/workspace/server";
+import { indexableSql, listWorkspaces, requireWorkspace } from "@/lib/workspace/server";
 
 // The workspace's posts, newest first: by publish date, or by last edit for never-published drafts.
 export async function listPosts() {
@@ -53,10 +53,10 @@ export async function countPublishedPosts(workspaceId: string) {
   return total;
 }
 
-// Every changelog that is public and has something on it, for the sitemap (#19): the
-// project publishes (publishesSql, the same rule as canPublish: among its account's oldest,
-// as many as the plan allows) and has at least one published post. `lastPost` is its newest
-// publish date. Returns the query, like above.
+// Every changelog search engines may index, for the sitemap (#19, #125): the same rule as
+// isIndexable. The project publishes (among its account's oldest, as many as the plan allows),
+// its owner is on Pro or staff (indexableSql), and it has at least one published post.
+// `lastPost` is its newest publish date. Returns the query, like above.
 export function listPublicChangelogs() {
   const db = getDb();
   // Ranked once per project, in a subquery, not once per joined post.
@@ -64,7 +64,7 @@ export function listPublicChangelogs() {
     .select({ id: workspaces.id })
     .from(workspaces)
     .leftJoin(accounts, eq(accounts.userId, workspaces.ownerId))
-    .where(publishesSql);
+    .where(indexableSql);
   return db
     .select({ slug: workspaces.slug, lastPost: max(posts.publishedOn) })
     .from(workspaces)

@@ -31,9 +31,11 @@ type Ranked = WithStatus & { rank: number };
 // Pro up to three. The sitemap query applies the same rule in SQL, and a test keeps them aligned.
 export const canPublish = (workspace: Ranked) => workspace.rank <= projectLimit(workspace);
 
-// What search engines may index (#19): a changelog that can publish and has a published post.
+// What search engines may index (#19): a changelog that can publish and has a published post,
+// on a Pro or staff account (#125). Free changelogs stay public but out of search, so a spam
+// sign-up gets no SEO from us. The sitemap query applies the same rule in SQL (indexableSql).
 export const isIndexable = (workspace: Ranked, publishedPosts: number) =>
-  canPublish(workspace) && publishedPosts > 0;
+  canPublish(workspace) && publishedPosts > 0 && (workspace.admin === true || planOf(workspace) === "pro");
 
 // A live subscription, paid or failing: it's managed in the portal, never checked out again.
 export const hasSubscription = (account: WithStatus) =>

@@ -29,8 +29,8 @@ export const dynamic = "force-dynamic";
 type Post = Awaited<ReturnType<typeof listPublishedPosts>>[number];
 
 // Each changelog shares as itself: its workspace's name, its own URL and canonical (#19).
-// Pages that 404 (unknown or unpaid) get the 404's metadata. A paid changelog with nothing
-// published yet isn't indexed until it has a post.
+// Pages that 404 (unknown or over the plan's limit) get the 404's metadata. Free changelogs
+// and changelogs with nothing published yet are noindex, nofollow (#125).
 export async function generateMetadata({ params }: PageProps<"/[slug]">): Promise<Metadata> {
   const slug = (await params).slug.toLowerCase();
   const workspace = await getWorkspaceBySlug(slug);
@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
       // Its own share image, in its language (#73).
       image: { url: `/${slug}/og?v=${version}`, width: 1200, height: 630, alt: copy.title(workspace.name) },
     }),
-    ...(indexable ? {} : { robots: { index: false, follow: true } }),
+    ...(indexable ? {} : { robots: { index: false, follow: false } }),
   };
 }
 

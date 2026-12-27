@@ -56,7 +56,7 @@ flowchart LR
 3. **Embed the widget:** paste one `<script>` tag. The widget's chrome is English by default, or Spanish with `lang="es"`; posts show exactly as written.
 4. **Or draft from GitHub:** a merged pull request with a "Changelog" section becomes a draft, through the [API](#api); someone reviews and publishes it.
 
-An account has several projects (`workspaces` in code). The plan is the account's and comes from its Polar subscription: `active` (a trial included) is Pro, anything else is Free. Its oldest projects publish, as many as the plan allows (`lib/billing/plans.ts`); the rest keep their posts and drafts but have no public page, widget or sitemap entry. If Pro lapses, only the oldest project stays public; nothing is deleted, and the others come back as soon as it's active again.
+An account has several projects (`workspaces` in code). The plan is the account's and comes from its Polar subscription: `active` (a trial included) is Pro, anything else is Free. Its oldest projects publish, as many as the plan allows (`lib/billing/plans.ts`); the rest keep their posts and drafts but have no public page, widget or sitemap entry. Only Pro and staff changelogs are indexed: a Free changelog is public but `noindex, nofollow` and stays out of the sitemap. If Pro lapses, only the oldest project stays public; nothing is deleted, and the others come back as soon as it's active again.
 
 ## API
 
@@ -113,7 +113,7 @@ app/
   analytics.tsx         PostHog islands: events queued by Server Actions, identify, one-off views
   global-not-found.tsx  Unmatched URLs: the 404 document, lang="en"
   manifest.ts           Web app manifest
-  sitemap.ts, robots.ts SEO: the landing, pricing, use cases, guides, legal pages and changelogs with a post; /app, sign-in and /api blocked
+  sitemap.ts, robots.ts SEO: the landing, pricing, use cases, guides, legal pages and Pro or staff changelogs with a post; /app, sign-in and /api blocked
   globals.css           Design tokens (@theme) and motion
   (site)/               Marketing site, sign-in and the app. Document language is English
     page.tsx            Landing page
