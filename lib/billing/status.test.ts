@@ -85,13 +85,28 @@ describe("trialEnd", () => {
 });
 
 describe("isIndexable", () => {
-  test("a changelog that can publish and has a post", () => {
-    expect(isIndexable({ subscriptionStatus: "none", rank: 1 }, 1)).toBe(true);
+  test("a Pro changelog that can publish and has a post", () => {
+    expect(isIndexable({ subscriptionStatus: "active", rank: 1 }, 1)).toBe(true);
     expect(isIndexable({ subscriptionStatus: "active", rank: 1 }, 0)).toBe(false);
   });
 
   test("never a project the plan doesn't publish, whatever its posts", () => {
     expect(isIndexable({ subscriptionStatus: "canceled", rank: 2 }, 5)).toBe(false);
     expect(isIndexable({ subscriptionStatus: "active", rank: PLANS.pro.projects + 1 }, 5)).toBe(false);
+  });
+
+  // #125: Free changelogs publish but stay out of search, so spam sign-ups get no SEO.
+  test("never a Free changelog, even the one it publishes", () => {
+    for (const subscriptionStatus of ["none", "past_due", "canceled"] as const) {
+      expect(canPublish({ subscriptionStatus, rank: 1 })).toBe(true);
+      expect(isIndexable({ subscriptionStatus, rank: 1 }, 5)).toBe(false);
+    }
+  });
+
+  test("a staff account's changelogs, whatever its plan", () => {
+    expect(isIndexable({ subscriptionStatus: "none", admin: true, rank: 1 }, 1)).toBe(true);
+    expect(isIndexable({ subscriptionStatus: "none", admin: true, rank: 10 }, 1)).toBe(true);
+    expect(isIndexable({ subscriptionStatus: "none", admin: true, rank: 1 }, 0)).toBe(false);
+    expect(isIndexable({ subscriptionStatus: "none", admin: false, rank: 1 }, 1)).toBe(false);
   });
 });

@@ -7,9 +7,10 @@ import { siteUrl } from "@/lib/site";
 // Refreshed every hour: a changelog's first post shows up here within the hour (#19).
 export const revalidate = 3600;
 
-// The landing, pricing, the use cases, the guides, the legal pages and every public changelog with a
-// post. Nothing behind sign-in, and no workspace without an active subscription. Without a
-// database (CI builds, a fresh clone) it lists only the fixed pages.
+// The landing, pricing, the use cases, the guides, the legal pages and every indexable changelog
+// with a post: one that publishes and whose owner is on Pro or is staff (#125). Nothing behind
+// sign-in, and no Free workspace. Without a database (CI builds, a fresh clone) it lists only the
+// fixed pages.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
   const pages: MetadataRoute.Sitemap = [

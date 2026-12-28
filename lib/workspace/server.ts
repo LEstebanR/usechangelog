@@ -38,6 +38,10 @@ const limitFor = (subscriptionStatus: SQL, admin: SQL) =>
 
 export const publishesSql = sql`${rank} <= ${limitFor(status, isAdminSql(owner))}`;
 
+// isIndexable's plan rule in SQL (#125): it publishes, and its owner is staff or on Pro.
+// The published-post half is the sitemap's join.
+export const indexableSql = sql`${publishesSql} and (${isAdminSql(owner)} or ${status} in ${PRO_STATUSES})`;
+
 // A user's project limit and project count, for writes that must respect them under
 // concurrency: run after lockProjects, in the same db.batch (one transaction).
 export const projectLimitSql = (userId: string) =>
