@@ -12,6 +12,8 @@ Review a change against `AGENTS.md` → Product rules and Code conventions. Thos
 - **The diff:** `gh pr diff <n>` for a PR, otherwise `git diff main...HEAD` plus `git diff HEAD` for uncommitted work. Skip generated files (`db/migrations/meta/*`, `bun.lock`) except to check they changed when they should.
 - **The issue:** the PR's `Closes #n`. Read its "Hecho cuando" and "Fuera": a change outside them is a finding.
 - **Context:** read the whole file around each hunk, not only the hunk, and the callers of anything whose signature changed.
+- **The description:** read the PR body against the last commits, above all after "address review" commits. A decision, a deviation from the issue or a removed piece it doesn't mention, or one it claims and the code doesn't do, is a finding: the Changelog section and the owner's review both come from that text.
+- **CI and merge state:** `gh pr checks <n>` and `gh pr view <n> --json mergeable,mergeStateStatus`. For a failed check, read its log (`gh run view <run-id> --log-failed`) and report the cause, not just that it's red.
 
 ## 2. Checklist
 
@@ -60,9 +62,20 @@ Review a change against `AGENTS.md` → Product rules and Code conventions. Thos
 - **Data integrity:**
   - Writes that two requests can race (counts, limits, "first one wins") need a lock or a single statement, like `insertFeedback`.
   - A timestamp that records when something happened shouldn't be overwritten by a later unrelated write.
+- **State kept in the browser:** UI that depends on a cookie or `localStorage` (a dismissed banner, a step marked done) starts empty for everyone. Ask what existing users see the day it deploys, and on a new device or browser: a nudge meant for new projects must not show up for an established one. Prefer deriving it from data already in the database.
+- **Projects that don't publish:** any new UI under `/app` is also checked for a project where `canPublish()` is false (Free over its limit, `past_due`, `canceled`). It shouldn't offer an action that the paywall then blocks, a step that can never be done, or links to a public page or widget that 404 or show nothing.
 - **Tooling:**
   - Bun only. `bun.lock` is the only lockfile.
   - Versions are exact (no `^`).
+
+### Dependency updates (Dependabot)
+
+These PRs have no issue and no Changelog title, so the checks for those don't apply. Look at:
+
+- **Breaking changes:** for a major version, read the release notes or migration guide and check each change against our code and config, `tsconfig.json` included.
+- **Peer ranges:** the new version fits the `peerDependencies` of the packages that use it (`bun.lock` lists them).
+- **The fix:** if CI is red, try the smallest fix in a temporary worktree with current `main` merged in, run lint, typecheck, build and tests there, and report the result.
+- **`markdown-it`:** it renders user content on the public page and the widget. Run `renderMarkdown` (`lib/markdown.ts`) with the old and the new version on the same sample posts (nested lists, links, emphasis, inline code, line breaks, raw HTML, a `javascript:` link) and compare the HTML. Any difference is reported; one that lets unsafe HTML or links through is blocking.
 
 ### Docs freshness (suggestion)
 
@@ -106,6 +119,14 @@ When the review runs as part of developing the issue:
 - **A fix that changes the issue's scope or a decision:** ask the owner instead.
 - **Suggestions:** don't apply them silently and don't drop them. List them and ask the owner whether to apply them in this PR or in another one.
 
-## 6. Improvements
+## 6. After the merge
+
+Only when the owner asked for the merge in the conversation (`AGENTS.md` → Pull requests):
+
+- Wait for the merge commit's Vercel status: `gh api repos/{owner}/{repo}/commits/<merge-sha>/status`. If it fails, read the build log and report the cause.
+- Once it's deployed, check that `https://usechangelog.com/` and a public page (`https://usechangelog.com/usechangelog`) return 200.
+- Report the deploy state and both results. Don't roll back or push a fix without asking.
+
+## 7. Improvements
 
 Look back at the result, at how the review went, and at this skill. List up to 5 concrete improvements, each with what would change and why: a check that caught nothing, a rule that's missing, a finding that slipped through. Ask the owner which to apply. Apply only those; if they want none, stop.
