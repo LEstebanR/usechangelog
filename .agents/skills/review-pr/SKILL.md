@@ -68,12 +68,14 @@ Review a change against `AGENTS.md` → Product rules and Code conventions. Thos
   - Bun only. `bun.lock` is the only lockfile.
   - Versions are exact (no `^`).
 
-### Dependency updates (Dependabot)
+### Dependency updates (Dependabot or by hand)
 
-These PRs have no issue and no Changelog title, so the checks for those don't apply. Look at:
+Dependabot's PRs have no issue and no Changelog title, so the checks for those don't apply. The rest applies to any PR that updates a dependency. Look at:
 
 - **Breaking changes:** for a major version, read the release notes or migration guide and check each change against our code and config, `tsconfig.json` included.
 - **Peer ranges:** the new version fits the `peerDependencies` of the packages that use it (`bun.lock` lists them).
+- **Deprecated packages:** run `npm view <package> deprecated` (read-only) for each direct dependency the PR updates. If it's deprecated, report the replacement as a suggestion and propose an issue for the migration; it doesn't block a security fix.
+- **Auth SDK (`@neondatabase/auth` or its successor, `better-auth`):** the tests mock the SDK, so green CI doesn't cover sign-in. A real sign-in with magic link and with Google, plus sign-out, is needed before merging, locally against `develop` or on a preview whose domain is trusted (the `auth` skill explains how). Without it, report it as blocking, unless the owner chooses to test after the merge.
 - **The fix:** if CI is red, try the smallest fix in a temporary worktree with current `main` merged in, run lint, typecheck, build and tests there, and report the result.
 - **`markdown-it`:** it renders user content on the public page and the widget. Run `renderMarkdown` (`lib/markdown.ts`) with the old and the new version on the same sample posts (nested lists, links, emphasis, inline code, line breaks, raw HTML, a `javascript:` link) and compare the HTML. Any difference is reported; one that lets unsafe HTML or links through is blocking.
 
