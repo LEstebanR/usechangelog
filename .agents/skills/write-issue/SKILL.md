@@ -20,21 +20,23 @@ An issue is ready when someone can develop it without asking questions, and the 
    - Read the current docs (`WebFetch`/`WebSearch`, or `node_modules/next/dist/docs/` for Next.js).
    - Cite them in **References**.
    - Never state a limit or a price from memory.
-4. **When there's a choice of tool or approach,** compare 2–3 real options against this project's constraints: the `www.usechangelog.com` domain (the apex `usechangelog.com` answers with a 308 to `www`, so checks, allowed origins, URLs in vendor settings and `curl` use `www` or `-L`; no email domain yet, #24), a solo developer, the MVP scope, the services we already use. Pick one and say what we give up.
+4. **Try package migrations first.** For an issue that replaces or upgrades a package, make the smallest version of the change in a temporary worktree in the scratchpad, run lint, typecheck, build, tests and `bun audit` there, and remove it. Write in the issue what passed, what broke and what wasn't tested, so the scope and the claims (for example, which advisories it closes) come from a real run. Don't push it or open a PR.
+5. **When there's a choice of tool or approach,** compare 2–3 real options against this project's constraints: the `www.usechangelog.com` domain (the apex `usechangelog.com` answers with a 308 to `www`, so checks, allowed origins, URLs in vendor settings and `curl` use `www` or `-L`; no email domain yet, #24), a solo developer, the MVP scope, the services we already use. Pick one and say what we give up.
 
 ## Structure
 
 Use `.github/ISSUE_TEMPLATE/feature.md` for product work and `.github/ISSUE_TEMPLATE/bug.md` for bugs. Those templates are the source of truth for the structure, so don't restate them here.
 
-- **Title:** `<n>. <Área>: <resultado>`, for example `3. Posts: crear, editar y publicar desde el app`. `<n>` is the priority order, not the GitHub number.
+- **Title:** the result, starting with a verb and without a number, for example `Permitir borrar cuentas de spam desde /app/admin/users`. Older issues have a number in the title; don't add new ones.
 - **Priority label:** every issue gets one.
   - `P0`: core product and billing.
   - `P1`: needed before opening sign-up.
   - `P2`: after launch.
 
-  Within a priority, dependencies set the order. A tracking issue with no code (outreach, a run-through in production) also gets a number and a label, so the order shows when it comes.
+  Within a priority, dependencies set the order. A tracking issue with no code (outreach, a run-through in production) also gets a label.
+- **`auto` label:** only the owner adds it, because it makes Claude Code pick up the issue and develop it. Never add it when creating or editing an issue, and say in the report that it's missing on purpose.
 - **Language:** the body is in Spanish; code, paths and identifiers stay in English.
-- **References:** point to other issues by their GitHub number (`#12`), never by the number in their title.
+- **References:** point to other issues by their GitHub number (`#12`), never by the number some older titles have.
 - **Sections:** "Depende de", "Decisiones", "Impacto" and "Riesgos" go in only when they apply.
 
 ## Rules
@@ -51,11 +53,11 @@ Use `.github/ISSUE_TEMPLATE/feature.md` for product work and `.github/ISSUE_TEMP
 - **Changing a decision:** if a rewrite changes a decision from the previous version, say so at the top in one line, and list the affected issues and PRs in "Impacto".
 - **Decisions only in memory:** if the issue rests on, or changes, a decision recorded only in an agent's memory or in chat (not in `AGENTS.md`, the README or an issue), make writing it down part of the scope: the README for setup and operations, `AGENTS.md` for product rules. Otherwise the next agent can't find it.
 - **One owner per rule:** product rules live in `AGENTS.md`. Shared logic (a validator, a renderer, a gate function) belongs to one issue, and the others reuse it by name.
-- **Order changes renumber:** if an issue now depends on a later one, or its priority changes, renumber the titles so the order holds, and update every "Depende de".
+- **Order changes:** if an issue now depends on another one, or its priority changes, update its priority label and every "Depende de".
 
 ## Publishing
 
-- **New issue:** `gh issue create --title "<n>. …" --body-file <file>`, with the body built from the template.
+- **New issue:** `gh issue create --title "…" --label <P0|P1|P2> --body-file <file>`, with the body built from the template.
 - **Rewrite:** `gh issue edit <n> --title … --body-file <file>`.
 - **Approval first:** don't start development in the same turn. The owner reads and approves the issue first.
 

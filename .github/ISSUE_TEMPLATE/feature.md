@@ -1,7 +1,7 @@
 ---
 name: Trabajo del producto
 about: Una pieza del MVP o una mejora. Sigue el skill write-issue.
-title: "<n>. <Resultado corto>"
+title: "<Verbo y resultado corto>"
 ---
 
 <!--
@@ -9,7 +9,7 @@ Antes de escribir (ver .agents/skills/write-issue):
 - Leer AGENTS.md (Product rules). Si es algo fuera de alcance, no abrir el issue.
 - Leer los issues vecinos: orden y solapamientos.
 - Verificar en la documentación vigente cualquier dato de un proveedor (precios, límites, dominios, APIs) y citarlo en Referencias.
-Referenciar otros issues por su número de GitHub (#12), no por el número del título.
+Referenciar otros issues por su número de GitHub (#12), no por el número que llevan algunos títulos antiguos.
 -->
 
 <Una o dos líneas: qué desbloquea y por qué va ahora.>
