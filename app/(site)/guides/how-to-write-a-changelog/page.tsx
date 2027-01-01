@@ -20,6 +20,7 @@ export default function HowToWritePage() {
   return (
     <MarketingPage
       label="Guide"
+      signupSource="guide"
       title={howToWrite.heading}
       lede="A changelog fails when it is written for the person who shipped the change. Write it for the person who has to use it."
       updated={guideDate.label}

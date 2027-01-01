@@ -19,6 +19,7 @@ export default function ChangelogVsReleaseNotesPage() {
   return (
     <MarketingPage
       label="Guide"
+      signupSource="guide"
       title={changelogVsReleaseNotes.heading}
       lede="Teams use the two words as if they were the same note. They aren't, and writing the wrong one is why nobody reads it."
       updated={guideDate.label}

@@ -15,7 +15,8 @@ import { SiteHeader } from "./wordmark";
 // The same type treatment as the legal pages, for the body of a guide or a use case.
 export const prose = `text-graphite ${markdownClass} [&_h2]:mt-10 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-medium [&_h2]:tracking-tight [&_h2]:text-balance [&_h2]:text-ink`;
 
-function MarketingNav() {
+// `source` tags the sign-up link with the kind of page it's on; untagged elsewhere.
+export function MarketingNav({ source }: { source?: SignupSource }) {
   return (
     <nav aria-label="Main" className="flex items-center gap-4 text-sm sm:gap-6">
       <Link href="/use-cases" className="hidden text-graphite hover:text-ink md:inline">
@@ -31,7 +32,7 @@ function MarketingNav() {
         {signIn.label}
       </Link>
       <Link
-        href={hero.primaryCta.href}
+        href={source ? signupHref(source) : hero.primaryCta.href}
         className="motion-press whitespace-nowrap border border-ink px-4 py-2 font-medium transition-colors hover:bg-ink hover:text-canvas"
       >
         {hero.primaryCta.label}
@@ -48,6 +49,7 @@ export function MarketingPage({
   lede,
   crumbs,
   updated,
+  signupSource,
   children,
 }: {
   label: string;
@@ -55,13 +57,15 @@ export function MarketingPage({
   lede: string;
   crumbs: { href: string; label: string }[];
   updated?: string;
+  // Tags the header's sign-up link, for guides and alternatives. Pass the same to StartCta.
+  signupSource?: SignupSource;
   children: React.ReactNode;
 }) {
   const origin = siteUrl();
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader compact>
-        <MarketingNav />
+        <MarketingNav source={signupSource} />
       </SiteHeader>
       <main className="relative isolate flex-1">
         <Grid />
@@ -143,7 +147,7 @@ export function Related({ links }: { links: { href: string; label: string; text:
 
 // The plan limits, in the landing's own words. No price: Pro's price comes from Polar.
 // `source` tags the sign-up link with the kind of page it's on.
-export function StartCta({ source }: { source?: SignupSource } = {}) {
+export function StartCta({ source }: { source?: SignupSource }) {
   return (
     <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-hairline pt-8">
       <a
