@@ -345,7 +345,7 @@ The manual run-through of the whole product (#10). Run it on a preview with Pola
 
 | # | Step | Expected |
 | --- | --- | --- |
-| 1 | Open the landing and click **Get started** | `/signup` lands on `/sign-in`. The closing section shows Free and Pro, with Pro's price and trial read from Polar |
+| 1 | Open the landing and click **Start free** | `/signup` lands on `/sign-in`. The closing section shows Free and Pro, with Pro's price and trial read from Polar |
 | 2 | Ask for the magic link, open it from the email | You land in `/app` (onboarding the first time) |
 | 3 | Onboarding: name the project and pick its slug | `/app` with the public URL `/{slug}` |
 | 4 | Write 4 posts: New, Improved and Fixed as Shipped, and one Coming soon. Publish them. Then **+ New project** in the picker | The posts show on `/{slug}` on Free. The new project leads to `/app/billing` |

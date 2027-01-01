@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PLANS } from "@/lib/billing/plans";
 import { breadcrumbJsonLd } from "@/lib/seo/json-ld";
 import { siteUrl } from "@/lib/site";
-import { closing, hero, signIn } from "./content";
+import { type SignupSource, closing, hero, signIn, signupHref } from "./content";
 import { Grid } from "./grid";
 import { JsonLd } from "../json-ld";
 import { container } from "./layout-styles";
@@ -142,11 +142,12 @@ export function Related({ links }: { links: { href: string; label: string; text:
 }
 
 // The plan limits, in the landing's own words. No price: Pro's price comes from Polar.
-export function StartCta() {
+// `source` tags the sign-up link with the kind of page it's on.
+export function StartCta({ source }: { source?: SignupSource } = {}) {
   return (
     <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-hairline pt-8">
       <a
-        href={hero.primaryCta.href}
+        href={source ? signupHref(source) : hero.primaryCta.href}
         className="motion-press bg-blue px-6 py-3.5 font-medium text-canvas transition-colors hover:bg-ink"
       >
         {hero.primaryCta.label}

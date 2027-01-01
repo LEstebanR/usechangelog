@@ -33,7 +33,7 @@ export function AlternativePage({
           text: page.summary,
         }))}
       />
-      <StartCta />
+      <StartCta source="alternative" />
     </MarketingPage>
   );
 }
