@@ -19,7 +19,7 @@ export const hero = {
     "UseChangelog gives your product a public changelog and an in-app widget. Write a post once, and people see it on your site and inside your app.",
   primaryCta: { label: "Start free", href: "/signup" },
   // Under the hero's button, so the free plan shows before the pricing section.
-  freeNote: (projects: number) => `Free for ${projects} project. No card needed.`,
+  freeNote: (projects: number) => `Free for ${projects} project${projects === 1 ? "" : "s"}. No card needed.`,
   secondaryCta: { label: "See a changelog", href: "#changelog" },
   facts: [
     { term: "Setup", value: "One script tag" },

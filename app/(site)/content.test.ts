@@ -11,3 +11,10 @@ describe("sign-up links", () => {
     expect(signupHref("alternative")).toBe("/signup?utm_source=alternative&utm_medium=cta");
   });
 });
+
+describe("hero free note", () => {
+  test("follows the free plan's project limit in number", () => {
+    expect(hero.freeNote(1)).toBe("Free for 1 project. No card needed.");
+    expect(hero.freeNote(2)).toBe("Free for 2 projects. No card needed.");
+  });
+});
