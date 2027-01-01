@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Script from "next/script";
+import { PLANS } from "@/lib/billing/plans";
 import { readPlan } from "@/lib/billing/polar";
 import { audience, brand, closing, example, footer, github, hero, how, liveChangelogs, ownChangelog, posts, problem, publicPath, shippedPosts, signIn, widget } from "./content";
 import { Latest } from "./latest";
@@ -143,7 +144,7 @@ export default async function Home() {
             >
               {ownChangelog.whatsNew}
             </button>
-            {/* Same page as Get started (one magic link flow), so phones show only Get started. */}
+            {/* Same page as Start free (one magic link flow), so phones show only Start free. */}
             <a href={signIn.href} className="hidden whitespace-nowrap text-graphite hover:text-ink sm:inline">
               {signIn.label}
             </a>
@@ -202,6 +203,9 @@ export default async function Home() {
                   {hero.secondaryCta.label}
                 </a>
               </div>
+              <p style={delay(490)} className="motion-rise mt-4 text-sm text-graphite">
+                {hero.freeNote(PLANS.free.projects)}
+              </p>
             </div>
           </div>
 

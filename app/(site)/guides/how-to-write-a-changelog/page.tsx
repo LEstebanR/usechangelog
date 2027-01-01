@@ -12,7 +12,7 @@ import {
   publicChangelog,
   whatsNewWidget,
 } from "../../marketing";
-import { hero } from "../../content";
+import { hero, signupHref } from "../../content";
 
 export const metadata: Metadata = pageMetadata(howToWrite);
 
@@ -20,6 +20,7 @@ export default function HowToWritePage() {
   return (
     <MarketingPage
       label="Guide"
+      signupSource="guide"
       title={howToWrite.heading}
       lede="A changelog fails when it is written for the person who shipped the change. Write it for the person who has to use it."
       updated={guideDate.label}
@@ -119,7 +120,7 @@ export default function HowToWritePage() {
         ]}
       />
       <p className="mt-8 text-graphite">
-        <a href={hero.primaryCta.href} className="text-blue underline underline-offset-4 hover:text-ink">
+        <a href={signupHref("guide")} className="text-blue underline underline-offset-4 hover:text-ink">
           {hero.primaryCta.label}
         </a>{" "}
         when you want the page and the widget. The post is yours either way.

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GuideJsonLd } from "../../../json-ld";
-import { hero } from "../../content";
+import { hero, signupHref } from "../../content";
 import { pageMetadata } from "../../metadata";
 import { MarketingPage, Related, prose } from "../../marketing-page";
 import {
@@ -19,6 +19,7 @@ export default function ChangelogVsReleaseNotesPage() {
   return (
     <MarketingPage
       label="Guide"
+      signupSource="guide"
       title={changelogVsReleaseNotes.heading}
       lede="Teams use the two words as if they were the same note. They aren't, and writing the wrong one is why nobody reads it."
       updated={guideDate.label}
@@ -96,7 +97,7 @@ export default function ChangelogVsReleaseNotesPage() {
         ]}
       />
       <p className="mt-8 text-graphite">
-        <a href={hero.primaryCta.href} className="text-blue underline underline-offset-4 hover:text-ink">
+        <a href={signupHref("guide")} className="text-blue underline underline-offset-4 hover:text-ink">
           {hero.primaryCta.label}
         </a>{" "}
         when you want that list on your own URL.

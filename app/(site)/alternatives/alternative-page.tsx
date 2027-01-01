@@ -17,6 +17,7 @@ export function AlternativePage({
   return (
     <MarketingPage
       label="Alternative"
+      signupSource="alternative"
       title={entry.heading}
       lede={lede}
       crumbs={[
@@ -33,7 +34,7 @@ export function AlternativePage({
           text: page.summary,
         }))}
       />
-      <StartCta />
+      <StartCta source="alternative" />
     </MarketingPage>
   );
 }

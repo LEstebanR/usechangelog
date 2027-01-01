@@ -17,7 +17,9 @@ export const hero = {
   headline: "Tell your users what shipped.",
   subhead:
     "UseChangelog gives your product a public changelog and an in-app widget. Write a post once, and people see it on your site and inside your app.",
-  primaryCta: { label: "Get started", href: "/signup" },
+  primaryCta: { label: "Start free", href: "/signup" },
+  // Under the hero's button, so the free plan shows before the pricing section.
+  freeNote: (projects: number) => `Free for ${projects} project${projects === 1 ? "" : "s"}. No card needed.`,
   secondaryCta: { label: "See a changelog", href: "#changelog" },
   facts: [
     { term: "Setup", value: "One script tag" },
@@ -26,6 +28,15 @@ export const hero = {
     { term: "Public page", value: publicPath },
   ],
 };
+
+// Sign-up links from our own guides and alternative pages, tagged so each sign-up can be
+// traced to the kind of page that sent it. The landing's links stay untagged.
+export type SignupSource = "guide" | "alternative";
+
+export function signupHref(source: SignupSource) {
+  const params = new URLSearchParams({ utm_source: source, utm_medium: "cta" });
+  return `${hero.primaryCta.href}?${params}`;
+}
 
 export const problem = {
   label: "The problem",
