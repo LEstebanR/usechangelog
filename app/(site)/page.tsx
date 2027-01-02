@@ -534,7 +534,7 @@ export default async function Home() {
         </a>
         <span aria-hidden="true">·</span>
         <span className="tabular-nums">
-          © {footer.year} {brand}
+          © {new Date().getFullYear()} {brand}
         </span>
         <span aria-hidden="true">·</span>
         <a href={footer.credit.href} className="hover:text-ink">

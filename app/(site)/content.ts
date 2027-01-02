@@ -104,7 +104,7 @@ export const posts: Post[] = [
   },
   {
     tag: "Coming soon",
-    date: "Q4 2026",
+    date: "Q1 2027",
     title: "Dark mode",
     body: "Acme will follow your system theme, with a manual switch in settings for when you want the opposite.",
   },
@@ -256,7 +256,6 @@ export const legal = {
 };
 
 export const footer = {
-  year: 2026,
   // The maker's credit, next to the copyright.
   credit: { name: "LEsteban", href: "https://www.lesteban.dev" },
 };
